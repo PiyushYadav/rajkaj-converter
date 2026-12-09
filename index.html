@@ -30,27 +30,33 @@ z-index:9999;
 </div>
 
 <script>
-const HASH =
-'3e8ee7f12d9127cf0cb1dc510f546c3ab48532c41638f4fbcbf30ad2e3470d8b';
+const HASH = "5f34656ea2ec1bd56cb33ef57ef6197bdce9db8ddc53dbcb4f08390c2e74b6ea";
 
 async function checkPassword() {
     const pwd = document.getElementById('pwd').value;
 
-    const buf = await crypto.subtle.digest(
+    const buffer = await crypto.subtle.digest(
         'SHA-256',
         new TextEncoder().encode(pwd)
     );
 
-    const hash = [...new Uint8Array(buf)]
-      .map(x => x.toString(16).padStart(2,'0'))
-      .join('');
+    const hash = Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
 
     if (hash === HASH) {
         document.getElementById('passwordOverlay').style.display = 'none';
+        sessionStorage.setItem('rajkaj_auth', 'yes');
     } else {
         document.getElementById('msg').textContent = 'Incorrect password';
     }
 }
+
+window.addEventListener('load', function () {
+    if (sessionStorage.getItem('rajkaj_auth') === 'yes') {
+        document.getElementById('passwordOverlay').style.display = 'none';
+    }
+});
 </script>
 
 <header><div class="eyebrow">OFFLINE TOOL</div><h1>RajKaj Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p></header><main>
