@@ -28,23 +28,11 @@ z-index:9999;
     <p id="msg" style="color:red"></p>
   </div>
 </div>
-
 <script>
-const HASH = "5f34656ea2ec1bd56cb33ef57ef6197bdce9db8ddc53dbcb4f08390c2e74b6ea";
-
-async function checkPassword() {
+function checkPassword() {
     const pwd = document.getElementById('pwd').value;
 
-    const buffer = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(pwd)
-    );
-
-    const hash = Array.from(new Uint8Array(buffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
-
-    if (hash === HASH) {
+    if (pwd === '#Piyush@') {
         document.getElementById('passwordOverlay').style.display = 'none';
         sessionStorage.setItem('rajkaj_auth', 'yes');
     } else {
@@ -58,6 +46,7 @@ window.addEventListener('load', function () {
     }
 });
 </script>
+
 
 <header><div class="eyebrow">OFFLINE TOOL</div><h1>RajKaj Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p></header><main>
 
