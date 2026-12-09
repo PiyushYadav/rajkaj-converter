@@ -1,6 +1,59 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#174a7e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="RajKaj Convert"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>RajKaj Offline Font Converter</title><link rel="stylesheet" href="app.css"></head>
-<body><header><div class="eyebrow">OFFLINE TOOL</div><h1>RajKaj Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p></header><main>
+<body><div id="passwordOverlay" style="
+position:fixed;
+inset:0;
+background:#123b68;
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:9999;
+">
+  <div style="
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  width:300px;
+  max-width:90%;
+  text-align:center;
+  ">
+    <h2>RajKaj Converter</h2>
+    <input id="pwd" type="password"
+           placeholder="Enter Password"
+           style="width:100%;padding:10px;margin:10px 0;">
+    <button onclick="checkPassword()"
+            style="width:100%;padding:10px;">
+      Open
+    </button>
+    <p id="msg" style="color:red"></p>
+  </div>
+</div>
+
+<script>
+const HASH =
+'3e8ee7f12d9127cf0cb1dc510f546c3ab48532c41638f4fbcbf30ad2e3470d8b';
+
+async function checkPassword() {
+    const pwd = document.getElementById('pwd').value;
+
+    const buf = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(pwd)
+    );
+
+    const hash = [...new Uint8Array(buf)]
+      .map(x => x.toString(16).padStart(2,'0'))
+      .join('');
+
+    if (hash === HASH) {
+        document.getElementById('passwordOverlay').style.display = 'none';
+    } else {
+        document.getElementById('msg').textContent = 'Incorrect password';
+    }
+}
+</script>
+
+<header><div class="eyebrow">OFFLINE TOOL</div><h1>RajKaj Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p></header><main>
 
 
 <section class="card"><label for="legacy_text">DevLys 010 text</label><textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa" oninput="updateCount()"></textarea><div class="row"><button id="toUnicode">Convert to Unicode ↓</button><button class="quiet" data-copy="legacy_text">Copy</button></div></section>
