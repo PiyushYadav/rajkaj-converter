@@ -29,23 +29,36 @@ z-index:9999;
   </div>
 </div>
 <script>
-function checkPassword() {
+const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a
+";
+
+async function checkPassword() {
     const pwd = document.getElementById('pwd').value;
 
-    if (pwd === '#Piyush@') {
+    const buffer = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(pwd)
+    );
+
+    const hash = Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+
+    if (hash === HASH) {
         document.getElementById('passwordOverlay').style.display = 'none';
-        sessionStorage.setItem('rajkaj_auth', 'yes');
+        localStorage.setItem('rajkaj_auth', 'yes');
     } else {
         document.getElementById('msg').textContent = 'Incorrect password';
     }
 }
 
 window.addEventListener('load', function () {
-    if (sessionStorage.getItem('rajkaj_auth') === 'yes') {
+    if (localStorage.getItem('rajkaj_auth') === 'yes') {
         document.getElementById('passwordOverlay').style.display = 'none';
     }
 });
 </script>
+
 
 
 
