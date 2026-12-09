@@ -29,35 +29,63 @@ z-index:9999;
   </div>
 </div>
 <script>
-const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a
-";
+const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a";
 
 async function checkPassword() {
-    const pwd = document.getElementById('pwd').value;
+    const passwordInput = document.getElementById("pwd");
+    const message = document.getElementById("msg");
+    const overlay = document.getElementById("passwordOverlay");
 
-    const buffer = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(pwd)
-    );
+    const pwd = passwordInput.value;
 
-    const hash = Array.from(new Uint8Array(buffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
+    if (!pwd) {
+        message.textContent = "Please enter the password.";
+        passwordInput.focus();
+        return;
+    }
 
-    if (hash === HASH) {
-        document.getElementById('passwordOverlay').style.display = 'none';
-        localStorage.setItem('rajkaj_auth', 'yes');
-    } else {
-        document.getElementById('msg').textContent = 'Incorrect password';
+    try {
+        const buffer = await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(pwd)
+        );
+
+        const enteredHash = Array.from(new Uint8Array(buffer))
+            .map(byte => byte.toString(16).padStart(2, "0"))
+            .join("");
+
+        if (enteredHash === HASH) {
+            localStorage.setItem("rajkaj_auth", "yes");
+            overlay.style.display = "none";
+            message.textContent = "";
+        } else {
+            message.textContent = "Incorrect password";
+            passwordInput.value = "";
+            passwordInput.focus();
+        }
+    } catch (error) {
+        message.textContent = "Unable to verify password.";
+        console.error("Password verification error:", error);
     }
 }
 
-window.addEventListener('load', function () {
-    if (localStorage.getItem('rajkaj_auth') === 'yes') {
-        document.getElementById('passwordOverlay').style.display = 'none';
+document.addEventListener("DOMContentLoaded", function () {
+    const overlay = document.getElementById("passwordOverlay");
+    const passwordInput = document.getElementById("pwd");
+
+    if (localStorage.getItem("rajkaj_auth") === "yes") {
+        overlay.style.display = "none";
     }
+
+    passwordInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            checkPassword();
+        }
+    });
 });
 </script>
+
 
 
 
