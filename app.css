@@ -7,3 +7,62 @@
     font-display:block;
 }
 *{box-sizing:border-box}html{background:#edf3f9}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#14263a;background:#edf3f9;min-height:100vh}header{padding:calc(22px + env(safe-area-inset-top)) 18px 22px;background:linear-gradient(135deg,#123b68,#1e6ca8);color:#fff}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.75}h1{font-size:25px;margin:6px 0 2px}header p{margin:0;opacity:.82}main{max-width:760px;margin:auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:0 6px 24px #153d6318}label{font-weight:750;display:block;margin:0 0 9px}textarea{width:100%;min-height:190px;border:1px solid #b9c9d8;border-radius:13px;padding:13px;font-size:20px;line-height:1.55;background:#fbfdff;color:#111;resize:vertical} #legacy_text{font-family:"DevLys 010",sans-serif !important;}.row{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:10px}button{border:0;border-radius:11px;background:#185e96;color:white;padding:12px 14px;font-weight:750;font-size:15px}button:active{transform:scale(.98)}button.quiet,button.small{background:#e5edf5;color:#173b5b}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 2px 14px}.toolbar span{margin-right:auto;font-size:13px;color:#52677b}.small{padding:8px 11px;font-size:13px}.danger{color:#8f2730!important}#status{min-height:20px;text-align:center;color:#12633d;font-weight:650;font-size:13px}details{background:#dfeaf4;border-radius:12px;padding:12px 14px;font-size:14px}summary{font-weight:750}.note{font-size:12px;color:#5a6c7d;line-height:1.5}@media(prefers-color-scheme:dark){html,body{background:#09131d;color:#eef6ff}.card{background:#132231}textarea{background:#0b1722;color:#fff;border-color:#405a70}.toolbar span,.note{color:#b4c3d0}details{background:#162b3c}button.quiet,button.small{background:#2b4154;color:#fff}}
+/* Compact editor action buttons */
+.row,
+.editor-actions {
+    display: flex !important;
+    flex-wrap: nowrap;
+    gap: 5px !important;
+}
+
+.row button,
+.editor-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 4px !important;
+    border-radius: 8px;
+    font-size: 12px !important;
+    line-height: 1.15;
+    white-space: normal;
+}
+
+/* Give the Convert button slightly more space */
+.row button[id^="to"],
+.editor-actions #editorConvert {
+    flex-grow: 1.45;
+}
+
+/* Make Copy, Paste and Clear narrower */
+.row .quiet,
+.editor-actions .quiet {
+    flex-grow: 0.8;
+}
+
+/* Reduce the full-screen editor control area */
+.editor-controls {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+    gap: 5px !important;
+}
+
+.editor-count {
+    font-size: 11px !important;
+}
+
+.size-control button {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+}
+
+/* Extra compact layout on narrow phones */
+@media (max-width: 390px) {
+    .row,
+    .editor-actions {
+        gap: 3px !important;
+    }
+
+    .row button,
+    .editor-actions button {
+        padding: 7px 2px !important;
+        font-size: 11px !important;
+    }
+}
