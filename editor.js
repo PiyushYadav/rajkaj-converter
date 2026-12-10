@@ -4,7 +4,7 @@
   const count = document.getElementById('count');
   let composing = false;
   let conversionTimer = null;
-  const CONVERSION_DELAY = 500;
+  const CONVERSION_DELAY = 10000;
 
   const say = message => { status.textContent = message; };
   const textOf = () => editor.innerText.replace(/\r/g, '');
