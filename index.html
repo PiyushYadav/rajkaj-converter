@@ -1,102 +1,39 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#174a7e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="RajKaj Convert"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>RajKaj Offline Font Converter</title><link rel="stylesheet" href="app.css"></head>
-<body><div id="passwordOverlay" style="
-position:fixed;
-inset:0;
-background:#123b68;
-display:flex;
-align-items:center;
-justify-content:center;
-z-index:9999;
-">
-  <div style="
-  background:white;
-  padding:20px;
-  border-radius:12px;
-  width:300px;
-  max-width:90%;
-  text-align:center;
-  ">
-    <h2>RajKaj Converter</h2>
-    <input id="pwd" type="password"
-           placeholder="Enter Password"
-           style="width:100%;padding:10px;margin:10px 0;">
-    <button type="button"
-        onclick="checkPassword()"
-        style="width:100%;padding:10px;">
-  Open
-</button>
-
-    <p id="msg" style="color:red"></p>
-  </div>
-</div>
-<script>
-const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a";
-
-async function checkPassword() {
-    const passwordInput = document.getElementById("pwd");
-    const message = document.getElementById("msg");
-    const overlay = document.getElementById("passwordOverlay");
-
-    const pwd = passwordInput.value;
-
-    if (!pwd) {
-        message.textContent = "Please enter the password.";
-        passwordInput.focus();
-        return;
-    }
-
-    try {
-        const buffer = await crypto.subtle.digest(
-            "SHA-256",
-            new TextEncoder().encode(pwd)
-        );
-
-        const enteredHash = Array.from(new Uint8Array(buffer))
-            .map(byte => byte.toString(16).padStart(2, "0"))
-            .join("");
-
-        if (enteredHash === HASH) {
-            localStorage.setItem("rajkaj_auth", "yes");
-            overlay.style.display = "none";
-            message.textContent = "";
-        } else {
-            message.textContent = "Incorrect password";
-            passwordInput.value = "";
-            passwordInput.focus();
-        }
-    } catch (error) {
-        message.textContent = "Unable to verify password.";
-        console.error("Password verification error:", error);
-    }
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-    const overlay = document.getElementById("passwordOverlay");
-    const passwordInput = document.getElementById("pwd");
-
-    if (localStorage.getItem("rajkaj_auth") === "yes") {
-        overlay.style.display = "none";
-    }
-
-    passwordInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            checkPassword();
-        }
-    });
-});
-</script>
-
-
-
-
-
-<header><div class="eyebrow">OFFLINE TOOL</div><h1>RajKaj Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p></header><main>
-
-
-<section class="card"><label for="legacy_text">DevLys 010 text</label><textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa" oninput="updateCount()"></textarea><div class="row"><button id="toUnicode">Convert to Unicode ↓</button><button class="quiet" data-copy="legacy_text">Copy</button></div></section>
-<section class="card"><label for="unicode_text">Unicode / Mangal text</label><textarea id="unicode_text" lang="hi" placeholder="यूनिकोड/मंगल फोंट यहाँ भरें" oninput="updateCount()"></textarea><div class="row"><button id="toLegacy">Convert to DevLys ↑</button><button class="quiet" data-copy="unicode_text">Copy</button></div></section>
-<div class="toolbar"><span id="lblcount1" aria-live="polite">Total Characters: 0</span><button id="swap" class="small">Swap</button><button id="clear" class="small danger">Clear</button></div><p id="status" role="status" aria-live="polite"></p>
-<details><summary>Offline installation instructions</summary><ol><li>Open the site in Chrome/Safari on phone.</li><li>Tap Share, then <strong>Add to Home Screen</strong>.</li><li>Open it once while online. It will then work offline.</li></ol></details>
-<p class="note"></p></main><script src="converter.js"></script><script src="app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#174a7e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RajKaj Editor">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="editor.css">
+  <title>RajKaj Live DevLys Editor</title>
+</head>
+<body>
+  <header><div class="eyebrow">OFFLINE TYPING EDITOR</div><h1>RajKaj Live Editor</h1><p>Unicode Hindi typing → DevLys 010</p></header>
+  <main>
+    <section class="toolbar" aria-label="Editor actions">
+      <button id="newDoc" class="secondary">New</button>
+      <button id="copyText">Copy DevLys</button>
+      <button id="downloadText">Download .txt</button>
+      <button id="convertAll" class="secondary">Convert pending text</button>
+    </section>
+    <section class="paper-wrap">
+      <div class="paper-head"><strong>Document</strong><span id="count">0 characters</span></div>
+      <div id="editor" class="editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-placeholder="यहाँ हिंदी में टाइप करना शुरू करें…&#10;हर शब्द के बाद Space दबाएँ — शब्द DevLys 010 में बदल जाएगा।"></div>
+    </section>
+    <p id="status" role="status" aria-live="polite">Ready. Use a Unicode Hindi keyboard.</p>
+    <details><summary>How to use</summary><ol>
+      <li>Enable a Hindi Unicode keyboard (for example, Hindi phonetic/ transliteration).</li>
+      <li>Type a word in the editor. It remains Unicode while you type.</li>
+      <li>Press Space to convert that word to DevLys 010. Enter also finalizes the word.</li>
+      <li>Use Copy DevLys or Download .txt for the legacy-encoded output.</li>
+      <li>Pasted text is converted automatically. The document stores legacy DevLys characters after conversion.</li>
+    </ol><p>For best compatibility, open the downloaded text in an application configured to use DevLys 010.</p></details>
+    <p class="footnote">Conversion rules are adapted from the RajKaj Converter. This editor does not change your original converter.</p>
+  </main>
+  <script src="converter-engine.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
