@@ -3,6 +3,8 @@
   const status = document.getElementById('status');
   const count = document.getElementById('count');
   let composing = false;
+  let conversionTimer = null;
+  const CONVERSION_DELAY = 500;
 
   const say = message => { status.textContent = message; };
   const textOf = () => editor.innerText.replace(/\r/g, '');
@@ -14,68 +16,75 @@
     return span;
   };
 
-  // Convert the Unicode token immediately before the caret, within its current text node.
+  // Convert the Unicode word immediately before the caret. If the user has
+  // just typed a delimiter (space/newline/tab), leave that delimiter in place.
   function finalizeBeforeCaret() {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || !sel.isCollapsed) return false;
     const caret = sel.getRangeAt(0);
     const node = caret.startContainer;
-    if (node.nodeType !== Node.TEXT_NODE || !editor.contains(node)) return false;
-    const offset = caret.startOffset;
-    const before = node.data.slice(0, offset);
-    const boundary = Math.max(before.lastIndexOf(' '), before.lastIndexOf('\n'), before.lastIndexOf('\t'), before.lastIndexOf('\u00a0'));
+    if (node.nodeType !== Node.TEXT_NODE || !editor.contains(node) ||
+        node.parentElement?.closest('.devlys')) return false;
+
+    const before = node.data.slice(0, caret.startOffset);
+    let end = caret.startOffset;
+    while (end > 0 && /[ \n\t\u00a0]/.test(before[end - 1])) end--;
+    const wordPrefix = before.slice(0, end);
+    const boundary = Math.max(wordPrefix.lastIndexOf(' '), wordPrefix.lastIndexOf('\n'),
+      wordPrefix.lastIndexOf('\t'), wordPrefix.lastIndexOf('\u00a0'));
     const start = boundary + 1;
-    const word = before.slice(start);
+    const word = before.slice(start, end);
     if (!word.trim()) return false;
 
     const range = document.createRange();
     range.setStart(node, start);
-    range.setEnd(node, offset);
+    range.setEnd(node, end);
     range.deleteContents();
     const legacy = makeLegacy(word);
     range.insertNode(legacy);
-    const after = document.createTextNode('');
-    legacy.parentNode.insertBefore(after, legacy.nextSibling);
+
+    // Put the caret after any delimiter that was already typed.
     const next = document.createRange();
-    next.setStart(after, 0); next.collapse(true);
-    sel.removeAllRanges(); sel.addRange(next);
+    next.setStartAfter(legacy);
+    next.collapse(true);
+    const following = legacy.nextSibling;
+    if (following && following.nodeType === Node.TEXT_NODE) {
+      let pos = 0;
+      while (pos < following.data.length && /[ \n\t\u00a0]/.test(following.data[pos])) pos++;
+      if (pos) next.setStart(following, pos);
+    }
+    sel.removeAllRanges();
+    sel.addRange(next);
     return true;
   }
 
-  function insertTextAtCaret(value) {
-    const sel = window.getSelection();
-    if (!sel || !sel.rangeCount) { editor.focus(); return; }
-    const range = sel.getRangeAt(0);
-    if (!editor.contains(range.commonAncestorContainer) && range.commonAncestorContainer !== editor) {
-      editor.focus();
-      const r = document.createRange(); r.selectNodeContents(editor); r.collapse(false);
-      sel.removeAllRanges(); sel.addRange(r);
-    }
-    const active = sel.getRangeAt(0);
-    active.deleteContents();
-    const node = document.createTextNode(value);
-    active.insertNode(node);
-    active.setStartAfter(node); active.collapse(true);
-    sel.removeAllRanges(); sel.addRange(active);
+  function scheduleWordConversion() {
+    clearTimeout(conversionTimer);
+    if (composing) return;
+    conversionTimer = setTimeout(() => {
+      if (finalizeBeforeCaret()) {
+        updateCount();
+        say('Word converted to DevLys 010.');
+      }
+    }, CONVERSION_DELAY);
   }
 
-  editor.addEventListener('compositionstart', () => { composing = true; });
-  editor.addEventListener('compositionend', () => { composing = false; updateCount(); });
-  editor.addEventListener('keydown', event => {
-    if (composing || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === ' ') {
-      event.preventDefault();
-      finalizeBeforeCaret();
-      insertTextAtCaret(' ');
-      updateCount();
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      finalizeBeforeCaret();
-      insertTextAtCaret('\n');
-      updateCount();
-    }
+
+  editor.addEventListener('compositionstart', () => {
+    composing = true;
+    clearTimeout(conversionTimer);
   });
-  editor.addEventListener('input', updateCount);
+  editor.addEventListener('compositionend', () => {
+    composing = false;
+    updateCount();
+    scheduleWordConversion();
+  });
+  // Convert automatically 500 ms after the most recent input. Space and Enter
+  // are now ordinary editor input; neither is required to trigger conversion.
+  editor.addEventListener('input', () => {
+    updateCount();
+    if (!composing) scheduleWordConversion();
+  });
 
   // Paste is deliberately converted as a whole; line breaks and spaces are retained.
   editor.addEventListener('paste', event => {
@@ -136,8 +145,7 @@
     }
   });
 
-  // Convert a pending final token when the user clicks away or exports.
-  window.addEventListener('beforeunload', () => {});
+  // Export buttons still convert any remaining Unicode text before copying/downloading.
   updateCount();
 })();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
