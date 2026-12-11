@@ -193,15 +193,20 @@ button {
   font-size: 15px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.08s ease, background-color 0.15s ease;
+  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
-button:active {
+button:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 button:focus-visible,
@@ -218,10 +223,15 @@ button.small,
   color: var(--quiet-text);
 }
 
-button.quiet:hover,
-button.small:hover,
-.expand-btn:hover {
+button.quiet:hover:not(:disabled),
+button.small:hover:not(:disabled),
+.expand-btn:hover:not(:disabled) {
   filter: brightness(0.96);
+}
+
+button.toggle-btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: #ffffff;
 }
 
 .expand-btn {
@@ -230,7 +240,7 @@ button.small:hover,
 }
 
 .small {
-  padding: 8px 12px;
+  padding: 8px 11px;
   font-size: 13px;
 }
 
@@ -275,15 +285,22 @@ button.danger {
 .toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
   margin: 2px 2px 12px;
 }
 
 .toolbar span {
-  margin-right: auto;
   font-size: 13px;
   color: var(--muted);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 #status {
@@ -416,7 +433,7 @@ html[data-theme="dark"] .editor-link {
   color: #7cc0f5;
 }
 
-.editor-link:hover {
+.editor-link:hover:not(:disabled) {
   background: transparent;
   opacity: 0.85;
 }
@@ -447,6 +464,7 @@ html[data-theme="dark"] .editor-link {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .size-control span {

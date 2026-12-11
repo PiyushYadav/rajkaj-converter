@@ -2,10 +2,19 @@ const $ = id => document.getElementById(id);
 const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a";
 const AUTH_KEY = "rajyakaryahindi_auth";
 const THEME_KEY = "rajyakaryahindi-theme";
+const AUTOCONVERT_KEY = "rajyakaryahindi-autoconvert";
+const MAX_UNDO = 25;
 
 let activeField = null;
 let lastFocusedBeforeEditor = null;
+let editorSnapshotBeforeOpen = null;
 let flashTimer = null;
+let autoConvertTimer = null;
+let autoConvertEnabled = false;
+let isAutoConverting = false;
+
+const undoStack = [];
+const editorUndoStack = [];
 
 // Pure-JS SHA-256 fallback for non-HTTPS contexts (e.g. file:// or local LAN HTTP)
 function sha256Fallback(message) {
@@ -101,7 +110,7 @@ function flash(s) {
   flashTimer = setTimeout(() => {
     $("status").textContent = "";
     $("editorStatus").textContent = "";
-  }, 1800);
+  }, 2000);
 }
 
 function editorCount() {
@@ -115,8 +124,135 @@ function setAppHeight() {
   document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
 }
 
+// Undo history helpers
+function updateUndoButtons() {
+  $("undo").disabled = undoStack.length === 0;
+  $("editorUndo").disabled = editorUndoStack.length === 0;
+}
+
+function pushUndoSnapshot() {
+  const snap = {
+    legacy: $("legacy_text").value,
+    unicode: $("unicode_text").value
+  };
+  const top = undoStack[undoStack.length - 1];
+  if (top && top.legacy === snap.legacy && top.unicode === snap.unicode) return;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  updateUndoButtons();
+}
+
+function performUndo() {
+  if (undoStack.length === 0) return;
+  const snap = undoStack.pop();
+  $("legacy_text").value = snap.legacy;
+  $("unicode_text").value = snap.unicode;
+  updateCount();
+  updateUndoButtons();
+  flash("Undone");
+}
+
+function pushEditorUndoSnapshot() {
+  const snap = {
+    field: activeField,
+    value: $("fullEditor").value
+  };
+  const top = editorUndoStack[editorUndoStack.length - 1];
+  if (top && top.field === snap.field && top.value === snap.value) return;
+  editorUndoStack.push(snap);
+  if (editorUndoStack.length > MAX_UNDO) editorUndoStack.shift();
+  updateUndoButtons();
+}
+
+function performEditorUndo() {
+  if (editorUndoStack.length === 0) return;
+  const snap = editorUndoStack.pop();
+  activeField = snap.field;
+  const fullEditor = $("fullEditor");
+  fullEditor.value = snap.value;
+  const isLegacy = activeField === "legacy_text";
+  fullEditor.classList.toggle("legacy-font", isLegacy);
+  fullEditor.lang = isLegacy ? "" : "hi";
+  $("editorTitle").textContent = isLegacy ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
+  $("editorConvert").textContent = isLegacy ? "Convert to Unicode" : "Convert to DevLys";
+  editorCount();
+  updateUndoButtons();
+  flash("Undone");
+}
+
+// Auto-convert helpers
+function applyAutoConvert(enabled, save = true) {
+  autoConvertEnabled = Boolean(enabled);
+  const btn = $("autoConvert");
+  btn.setAttribute("aria-pressed", String(autoConvertEnabled));
+  btn.textContent = autoConvertEnabled ? "Auto: On" : "Auto: Off";
+  if (save) {
+    try { localStorage.setItem(AUTOCONVERT_KEY, autoConvertEnabled ? "1" : "0"); } catch (e) {}
+  }
+}
+
+function scheduleAutoConvert(sourceId, immediate = false) {
+  if (!autoConvertEnabled || isAutoConverting) return;
+  clearTimeout(autoConvertTimer);
+  const run = () => {
+    isAutoConverting = true;
+    try {
+      if (sourceId === "legacy_text") {
+        convert_to_unicode();
+      } else {
+        Convert_to_Kritidev_010();
+      }
+      updateCount();
+    } finally {
+      isAutoConverting = false;
+    }
+  };
+  if (immediate) {
+    run();
+  } else {
+    autoConvertTimer = setTimeout(run, 180);
+  }
+}
+
+// Share helper (Web Share API with .txt download fallback on desktop)
+async function shareText(text) {
+  const clean = (text || "").trim();
+  if (!clean) {
+    flash("Nothing to share");
+    return;
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "RajyaKaryaHindi", text: clean });
+      flash("Shared");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+  // Fallback: download as UTF-8 .txt file
+  const blob = new Blob([clean], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "RajyaKaryaHindi-text.txt";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  flash("Saved as .txt");
+}
+
+// Fullscreen editor (Back discards, Done saves)
 function openEditor(id) {
   lastFocusedBeforeEditor = document.activeElement;
+  editorSnapshotBeforeOpen = {
+    legacy: $("legacy_text").value,
+    unicode: $("unicode_text").value
+  };
+  editorUndoStack.length = 0;
+  updateUndoButtons();
+
   activeField = id;
   const fullEditor = $("fullEditor");
   fullEditor.value = $(id).value;
@@ -132,28 +268,56 @@ function openEditor(id) {
   setTimeout(() => fullEditor.focus(), 50);
 }
 
-function syncEditor() {
-  if (activeField) {
-    $(activeField).value = $("fullEditor").value;
-    updateCount();
-  }
-}
-
-function closeEditor() {
-  syncEditor();
+function hideEditorOverlay() {
   $("editorOverlay").classList.remove("open");
   $("editorOverlay").setAttribute("aria-hidden", "true");
   document.body.classList.remove("editor-open");
   activeField = null;
+  editorSnapshotBeforeOpen = null;
+  editorUndoStack.length = 0;
+  updateUndoButtons();
   if (lastFocusedBeforeEditor && typeof lastFocusedBeforeEditor.focus === "function") {
     lastFocusedBeforeEditor.focus();
   }
   lastFocusedBeforeEditor = null;
 }
 
+function saveAndCloseEditor() {
+  if (activeField) {
+    const prevLegacy = editorSnapshotBeforeOpen ? editorSnapshotBeforeOpen.legacy : $("legacy_text").value;
+    const prevUnicode = editorSnapshotBeforeOpen ? editorSnapshotBeforeOpen.unicode : $("unicode_text").value;
+    const nextValue = $("fullEditor").value;
+    const changed = (activeField === "legacy_text" && nextValue !== prevLegacy) ||
+                    (activeField === "unicode_text" && nextValue !== prevUnicode) ||
+                    $("legacy_text").value !== prevLegacy ||
+                    $("unicode_text").value !== prevUnicode;
+    if (changed && editorSnapshotBeforeOpen) {
+      undoStack.push(editorSnapshotBeforeOpen);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+    }
+    $(activeField).value = nextValue;
+    if (autoConvertEnabled) {
+      scheduleAutoConvert(activeField, true);
+    }
+    updateCount();
+  }
+  hideEditorOverlay();
+}
+
+function discardAndCloseEditor() {
+  if (editorSnapshotBeforeOpen) {
+    $("legacy_text").value = editorSnapshotBeforeOpen.legacy;
+    $("unicode_text").value = editorSnapshotBeforeOpen.unicode;
+    updateCount();
+  }
+  hideEditorOverlay();
+  flash("Edits discarded");
+}
+
 function convertFromEditor() {
-  syncEditor();
+  pushEditorUndoSnapshot();
   const fullEditor = $("fullEditor");
+  $(activeField).value = fullEditor.value;
   if (activeField === "legacy_text") {
     convert_to_unicode();
     activeField = "unicode_text";
@@ -171,7 +335,6 @@ function convertFromEditor() {
     $("editorTitle").textContent = "DevLys 010 Result";
     $("editorConvert").textContent = "Convert to Unicode";
   }
-  updateCount();
   editorCount();
   flash("Converted");
 }
@@ -209,10 +372,18 @@ async function pasteIntoTextarea(textarea) {
       flash("Clipboard is empty");
       return;
     }
+    if (textarea.id === "fullEditor") {
+      pushEditorUndoSnapshot();
+    } else {
+      pushUndoSnapshot();
+    }
     const start = textarea.selectionStart ?? textarea.value.length;
     const end = textarea.selectionEnd ?? textarea.value.length;
     textarea.setRangeText(text, start, end, "end");
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    if (textarea.id !== "fullEditor" && autoConvertEnabled) {
+      scheduleAutoConvert(textarea.id, true);
+    }
     textarea.focus();
     flash("Pasted");
   } catch (error) {
@@ -223,12 +394,14 @@ async function pasteIntoTextarea(textarea) {
 
 function clearTextarea(textarea) {
   if (!textarea || !textarea.value) return;
-  if (confirm("Clear this editor?")) {
-    textarea.value = "";
-    textarea.dispatchEvent(new Event("input", { bubbles: true }));
-    if (textarea.id === "fullEditor") syncEditor();
-    flash("Cleared");
+  if (textarea.id === "fullEditor") {
+    pushEditorUndoSnapshot();
+  } else {
+    pushUndoSnapshot();
   }
+  textarea.value = "";
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  flash("Cleared — tap Undo to restore");
 }
 
 function enableTabAsSpaces(textarea) {
@@ -261,6 +434,16 @@ document.addEventListener("DOMContentLoaded", () => {
     applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")
   );
 
+  try {
+    applyAutoConvert(localStorage.getItem(AUTOCONVERT_KEY) === "1", false);
+  } catch (e) {
+    applyAutoConvert(false, false);
+  }
+  $("autoConvert").addEventListener("click", () => {
+    applyAutoConvert(!autoConvertEnabled);
+    flash(autoConvertEnabled ? "Auto-convert On" : "Auto-convert Off");
+  });
+
   let unlocked = false;
   try { unlocked = localStorage.getItem(AUTH_KEY) === "yes"; } catch (e) {}
   if (unlocked) {
@@ -278,34 +461,50 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  $("legacy_text").addEventListener("input", updateCount);
-  $("unicode_text").addEventListener("input", updateCount);
+  $("legacy_text").addEventListener("input", () => {
+    updateCount();
+    scheduleAutoConvert("legacy_text");
+  });
+  $("unicode_text").addEventListener("input", () => {
+    updateCount();
+    scheduleAutoConvert("unicode_text");
+  });
   $("fullEditor").addEventListener("input", editorCount);
 
   $("toUnicode").addEventListener("click", () => {
+    pushUndoSnapshot();
     convert_to_unicode();
     updateCount();
     flash("Converted to Unicode");
   });
   $("toLegacy").addEventListener("click", () => {
+    pushUndoSnapshot();
     Convert_to_Kritidev_010();
     updateCount();
     flash("Converted to DevLys 010");
   });
   $("clear").addEventListener("click", () => {
     if ($("legacy_text").value || $("unicode_text").value) {
+      pushUndoSnapshot();
       $("legacy_text").value = "";
       $("unicode_text").value = "";
       updateCount();
-      flash("Cleared");
+      flash("Cleared — tap Undo to restore");
     }
   });
   $("swap").addEventListener("click", () => {
+    if (!$("legacy_text").value && !$("unicode_text").value) return;
+    pushUndoSnapshot();
     const a = $("legacy_text").value;
     $("legacy_text").value = $("unicode_text").value;
     $("unicode_text").value = a;
     updateCount();
     flash("Swapped");
+  });
+  $("undo").addEventListener("click", performUndo);
+  $("share").addEventListener("click", () => {
+    const text = $("unicode_text").value.trim() || $("legacy_text").value.trim();
+    shareText(text);
   });
 
   document.querySelectorAll("[data-clear]").forEach(b =>
@@ -321,13 +520,15 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => openEditor(b.dataset.expand))
   );
 
-  $("editorClose").addEventListener("click", closeEditor);
-  $("editorDone").addEventListener("click", closeEditor);
+  $("editorBack").addEventListener("click", discardAndCloseEditor);
+  $("editorDone").addEventListener("click", saveAndCloseEditor);
   $("editorConvert").addEventListener("click", convertFromEditor);
+  $("editorUndo").addEventListener("click", performEditorUndo);
+  $("editorShare").addEventListener("click", () => shareText($("fullEditor").value));
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && $("editorOverlay").classList.contains("open")) {
-      closeEditor();
+      discardAndCloseEditor();
     }
   });
 
@@ -347,6 +548,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", setAppHeight);
   setAppHeight();
   updateCount();
+  updateUndoButtons();
 });
 
 if ("serviceWorker" in navigator) {
