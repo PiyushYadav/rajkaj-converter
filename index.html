@@ -60,9 +60,9 @@
     <div class="cmd-group cmd-right">
       <button type="button" id="autoConvert" class="cmd-btn toggle-btn" aria-pressed="true" title="Automatically convert while typing">Auto: On</button>
       <span class="cmd-sep" aria-hidden="true"></span>
-      <button type="button" id="swap" class="cmd-btn ghost-cmd" title="Swap both boxes" aria-label="Swap both boxes">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
-        <span class="cmd-label">Swap</span>
+      <button type="button" id="recentBtn" class="cmd-btn ghost-cmd" title="Recent drafts" aria-label="Recent drafts">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span class="cmd-label">Recent</span>
       </button>
       <button type="button" id="clear" class="cmd-btn ghost-cmd danger" title="Clear both boxes">Clear All</button>
     </div>
@@ -163,6 +163,22 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+
+<div id="recentOverlay" class="recent-overlay" role="dialog" aria-modal="true" aria-labelledby="recentTitle" aria-hidden="true">
+  <div class="recent-sheet">
+    <div class="recent-header">
+      <strong id="recentTitle">Recent Drafts</strong>
+      <div class="recent-header-actions">
+        <button type="button" id="recentClearAll" class="quiet danger">Clear History</button>
+        <button type="button" id="recentClose" class="icon-btn" aria-label="Close recent drafts" title="Close (Esc)">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="recentList" class="recent-list" role="list"></div>
   </div>
 </div>
 

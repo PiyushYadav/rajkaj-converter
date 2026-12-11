@@ -4,6 +4,8 @@ const AUTH_KEY = "rajyakaryahindi_auth";
 const THEME_KEY = "rajyakaryahindi-theme";
 const AUTOCONVERT_KEY = "rajyakaryahindi-autoconvert";
 const DRAFT_KEY = "rajyakaryahindi-draft";
+const RECENT_KEY = "rajyakaryahindi-recent";
+const MAX_RECENT = 10;
 const TYPING_PAUSE_MS = 600;
 const WORD_BREAK_RE = /[\s।.,?!;:\-()\[\]{}"'\/\\]/;
 // Optically matched S/M/L/XL sizes (DevLys 010 cap height is 516/1000 vs Unicode ~622/1000 => ~1.21x)
@@ -464,6 +466,106 @@ async function shareText(text) {
   flash("Saved as .txt");
 }
 
+// Recent drafts history (last 10 saved locally)
+function loadRecentDrafts() {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRecentDraft(legacyVal, unicodeVal) {
+  const legacy = (legacyVal !== undefined ? legacyVal : $("legacy_text").value) || "";
+  const unicode = (unicodeVal !== undefined ? unicodeVal : $("unicode_text").value) || "";
+  if (!legacy.trim() && !unicode.trim()) return;
+  try {
+    let list = loadRecentDrafts().filter(
+      item => !(item.legacy === legacy && item.unicode === unicode)
+    );
+    list.unshift({ legacy, unicode, ts: Date.now() });
+    if (list.length > MAX_RECENT) list = list.slice(0, MAX_RECENT);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function formatRelativeTime(ts) {
+  const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diff < 60) return "Just now";
+  if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+  if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+  const days = Math.floor(diff / 86400);
+  return days === 1 ? "Yesterday" : days + "d ago";
+}
+
+function renderRecentList() {
+  const listEl = $("recentList");
+  const items = loadRecentDrafts();
+  $("recentClearAll").disabled = items.length === 0;
+  listEl.textContent = "";
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "recent-empty";
+    empty.textContent = "No recent drafts yet. Converted or cleared drafts appear here automatically.";
+    listEl.appendChild(empty);
+    return;
+  }
+  items.forEach(item => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "recent-item";
+    btn.setAttribute("role", "listitem");
+
+    const preview = document.createElement("div");
+    const hasUnicode = Boolean(item.unicode && item.unicode.trim());
+    preview.className = hasUnicode ? "recent-preview" : "recent-preview legacy-font";
+    preview.textContent = (hasUnicode ? item.unicode : item.legacy).trim();
+
+    const meta = document.createElement("div");
+    meta.className = "recent-meta";
+    const chars = Math.max((item.unicode || "").length, (item.legacy || "").length);
+    const leftSpan = document.createElement("span");
+    leftSpan.textContent = chars + (chars === 1 ? " char" : " chars");
+    const rightSpan = document.createElement("span");
+    rightSpan.textContent = formatRelativeTime(item.ts || Date.now());
+    meta.appendChild(leftSpan);
+    meta.appendChild(rightSpan);
+
+    btn.appendChild(preview);
+    btn.appendChild(meta);
+    btn.addEventListener("click", () => {
+      mainHistory.flush(() => captureMainState());
+      isProgrammaticEdit = true;
+      try {
+        $("legacy_text").value = item.legacy || "";
+        $("unicode_text").value = item.unicode || "";
+        updateCount();
+        saveDraft();
+      } finally {
+        isProgrammaticEdit = false;
+      }
+      commitMainSnapshot();
+      closeRecentModal();
+      flash("Draft restored");
+    });
+    listEl.appendChild(btn);
+  });
+}
+
+function openRecentModal() {
+  renderRecentList();
+  $("recentOverlay").classList.add("open");
+  $("recentOverlay").setAttribute("aria-hidden", "false");
+  $("recentClose").focus();
+}
+
+function closeRecentModal() {
+  $("recentOverlay").classList.remove("open");
+  $("recentOverlay").setAttribute("aria-hidden", "true");
+}
+
 // Fullscreen editor (Back discards, Done saves)
 function openEditor(id) {
   lastFocusedBeforeEditor = document.activeElement;
@@ -522,6 +624,7 @@ function saveAndCloseEditor() {
     }
     if (changed) {
       commitMainSnapshot(activeField);
+      saveRecentDraft();
     }
     updateCount();
     saveDraft();
@@ -634,6 +737,7 @@ function clearTextarea(textarea) {
   if (textarea.id === "fullEditor") {
     editorHistory.flush(() => captureEditorState());
   } else {
+    saveRecentDraft();
     mainHistory.flush(() => captureMainState(textarea.id));
   }
   isProgrammaticEdit = true;
@@ -758,6 +862,7 @@ document.addEventListener("DOMContentLoaded", () => {
     convert_to_unicode();
     updateCount();
     saveDraft();
+    saveRecentDraft();
     commitMainSnapshot("unicode_text");
     flash("Converted to Unicode");
   });
@@ -766,11 +871,13 @@ document.addEventListener("DOMContentLoaded", () => {
     Convert_to_Kritidev_010();
     updateCount();
     saveDraft();
+    saveRecentDraft();
     commitMainSnapshot("legacy_text");
     flash("Converted to DevLys 010");
   });
   $("clear").addEventListener("click", () => {
     if ($("legacy_text").value || $("unicode_text").value) {
+      saveRecentDraft();
       mainHistory.flush(() => captureMainState());
       $("legacy_text").value = "";
       $("unicode_text").value = "";
@@ -780,16 +887,15 @@ document.addEventListener("DOMContentLoaded", () => {
       flash("Cleared — tap Undo to restore");
     }
   });
-  $("swap").addEventListener("click", () => {
-    if (!$("legacy_text").value && !$("unicode_text").value) return;
-    mainHistory.flush(() => captureMainState());
-    const a = $("legacy_text").value;
-    $("legacy_text").value = $("unicode_text").value;
-    $("unicode_text").value = a;
-    updateCount();
-    saveDraft();
-    commitMainSnapshot();
-    flash("Swapped");
+  $("recentBtn").addEventListener("click", openRecentModal);
+  $("recentClose").addEventListener("click", closeRecentModal);
+  $("recentOverlay").addEventListener("click", e => {
+    if (e.target === $("recentOverlay")) closeRecentModal();
+  });
+  $("recentClearAll").addEventListener("click", () => {
+    try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+    renderRecentList();
+    flash("Recent history cleared");
   });
   $("undo").addEventListener("click", performUndo);
   $("redo").addEventListener("click", performRedo);
@@ -815,13 +921,20 @@ document.addEventListener("DOMContentLoaded", () => {
   $("editorShare").addEventListener("click", () => shareText($("fullEditor").value));
 
   document.addEventListener("keydown", e => {
+    const recentOpen = $("recentOverlay").classList.contains("open");
     const editorOpen = $("editorOverlay").classList.contains("open");
-    if (e.key === "Escape" && editorOpen) {
-      discardAndCloseEditor();
-      return;
+    if (e.key === "Escape") {
+      if (recentOpen) {
+        closeRecentModal();
+        return;
+      }
+      if (editorOpen) {
+        discardAndCloseEditor();
+        return;
+      }
     }
     const unlockedNow = $("passwordOverlay").style.display === "none";
-    if (!unlockedNow) return;
+    if (!unlockedNow || recentOpen) return;
     const mod = e.ctrlKey || e.metaKey;
     if (!mod || e.altKey) return;
     const key = e.key.toLowerCase();
@@ -833,6 +946,32 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       if (editorOpen) performEditorRedo();
       else performRedo();
+    } else if (key === "enter") {
+      e.preventDefault();
+      if (editorOpen) {
+        convertFromEditor();
+      } else if (document.activeElement && document.activeElement.id === "unicode_text") {
+        $("toLegacy").click();
+      } else {
+        $("toUnicode").click();
+      }
+    } else if (key === "c" && e.shiftKey) {
+      e.preventDefault();
+      if (editorOpen) {
+        copyValue($("fullEditor").value);
+      } else if (document.activeElement && document.activeElement.id === "unicode_text") {
+        copyValue($("legacy_text").value);
+      } else {
+        copyValue($("unicode_text").value);
+      }
+    } else if (key === "e" && !e.shiftKey) {
+      e.preventDefault();
+      if (editorOpen) {
+        saveAndCloseEditor();
+      } else {
+        const target = (document.activeElement && document.activeElement.id === "unicode_text") ? "unicode_text" : "legacy_text";
+        openEditor(target);
+      }
     }
   });
 
@@ -849,7 +988,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", setAppHeight);
   const restored = restoreDraft();
   mainHistory.init(captureMainState());
-  window.addEventListener("pagehide", saveDraft);
+  window.addEventListener("pagehide", () => { saveDraft(); saveRecentDraft(); });
   setAppHeight();
   updateCount();
   updateUndoButtons();
