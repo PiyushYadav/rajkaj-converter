@@ -176,7 +176,6 @@ function setAppHeight() {
 
   const active = document.activeElement;
   const keyboardLikelyOpen = Boolean(active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT"));
-  // Update stable height on first load, orientation/width change, or when keyboard is closed / height grows
   if (!stableHeight || vw !== stableWidth || (!keyboardLikelyOpen && vh >= stableHeight) || (!keyboardLikelyOpen && Math.abs(vh - stableHeight) < 120)) {
     stableHeight = Math.max(vh, Math.round(window.innerHeight));
     stableWidth = vw;
