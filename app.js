@@ -169,6 +169,29 @@ function editorCount() {
 let stableHeight = 0;
 let stableWidth = 0;
 
+function syncKeyboardScroll() {
+  const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
+  const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const active = document.activeElement;
+  const isMainTextarea = Boolean(active && (active.id === "legacy_text" || active.id === "unicode_text"));
+  const kbHeight = Math.max(0, stableHeight - vh);
+
+  if (!editorOpen && isMainTextarea && kbHeight > 80) {
+    document.documentElement.style.paddingBottom = `${kbHeight}px`;
+    if (active.id === "unicode_text") {
+      const card = active.closest(".card");
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        const targetY = window.scrollY + rect.top - 8;
+        window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+      }
+    }
+  } else if (document.documentElement.style.paddingBottom) {
+    document.documentElement.style.paddingBottom = "";
+    window.scrollTo(0, 0);
+  }
+}
+
 function setAppHeight() {
   const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
   const vw = Math.round(window.innerWidth);
@@ -181,6 +204,7 @@ function setAppHeight() {
     stableWidth = vw;
     document.documentElement.style.setProperty("--stable-height", `${stableHeight}px`);
   }
+  syncKeyboardScroll();
 }
 
 // Unlimited MS Word-style Undo / Redo history manager
@@ -1011,6 +1035,10 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));
+  ["legacy_text", "unicode_text"].forEach(id => {
+    $(id).addEventListener("focus", () => setTimeout(syncKeyboardScroll, 220));
+    $(id).addEventListener("blur", () => setTimeout(syncKeyboardScroll, 150));
+  });
 
   if (window.visualViewport) {
     visualViewport.addEventListener("resize", setAppHeight);
