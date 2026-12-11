@@ -182,8 +182,10 @@ function syncKeyboardScroll() {
       const card = active.closest(".card");
       if (card) {
         const rect = card.getBoundingClientRect();
-        const targetY = window.scrollY + rect.top - 8;
-        window.scrollTo(0, Math.max(0, targetY));
+        const overflow = rect.bottom - (vh - 8);
+        if (overflow > 0) {
+          window.scrollTo(0, Math.max(0, window.scrollY + overflow));
+        }
       }
     }
   } else if (document.documentElement.style.paddingBottom) {
