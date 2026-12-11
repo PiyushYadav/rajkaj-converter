@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="theme-color" content="#174a7e">
+  <meta name="theme-color" content="#123b68">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="RajyaKaryaHindi">
@@ -23,67 +23,83 @@
 <body>
 <div id="passwordOverlay" class="password-overlay" role="dialog" aria-modal="true" aria-labelledby="passwordHeading">
   <div class="password-card">
+    <div class="password-badge">OFFLINE CONVERTER</div>
     <h2 id="passwordHeading">RajyaKaryaHindi</h2>
     <input id="pwd" type="password" placeholder="Enter Password" autocomplete="current-password">
-    <button type="button" id="passwordOpen">Open</button>
+    <button type="button" id="passwordOpen" class="btn-primary">Open</button>
     <p id="msg" class="error" aria-live="polite"></p>
   </div>
 </div>
 
-<header>
-  <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
-    <span id="themeIcon" aria-hidden="true">☾</span>
-    <span id="themeLabel">Dark</span>
-  </button>
-  <div class="eyebrow">OFFLINE TOOL</div>
-  <h1>RajyaKaryaHindi Font Converter</h1>
-  <p>DevLys 010 ↔ Unicode / Mangal</p>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <h1>RajyaKaryaHindi</h1>
+      <span class="brand-pill">DevLys 010 ↔ Unicode</span>
+    </div>
+    <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
+      <span id="themeIcon" aria-hidden="true">☾</span>
+      <span id="themeLabel">Dark</span>
+    </button>
+  </div>
 </header>
 
 <main>
-  <section class="card">
-    <div class="label-row">
-      <label for="legacy_text">DevLys 010 text</label>
-      <button type="button" class="expand-btn" data-expand="legacy_text">Expand</button>
+  <div class="command-bar" role="toolbar" aria-label="Workspace actions">
+    <div class="cmd-group segmented" role="group" aria-label="History">
+      <button type="button" id="undo" class="cmd-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+      <button type="button" id="redo" class="cmd-btn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
     </div>
-    <textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa"></textarea>
-    <div class="row">
-      <button type="button" class="quiet danger" data-clear="legacy_text">Clear</button>
-      <button type="button" class="quiet" data-paste="legacy_text">Paste</button>
-      <button type="button" class="quiet" data-copy="legacy_text">Copy</button>
-      <button type="button" id="toUnicode">Convert to Unicode ↓</button>
-    </div>
-  </section>
 
-  <section class="card">
-    <div class="label-row">
-      <label for="unicode_text">Unicode / Mangal text</label>
-      <button type="button" class="expand-btn" data-expand="unicode_text">Expand</button>
-    </div>
-    <textarea id="unicode_text" lang="hi" placeholder="यूनिकोड/मंगल फोंट यहाँ भरें"></textarea>
-    <div class="row">
-      <button type="button" class="quiet danger" data-clear="unicode_text">Clear</button>
-      <button type="button" class="quiet" data-paste="unicode_text">Paste</button>
-      <button type="button" class="quiet" data-copy="unicode_text">Copy</button>
-      <button type="button" id="toLegacy">Convert to DevLys ↑</button>
-    </div>
-  </section>
-
-  <div class="toolbar">
-    <span id="lblcount1" aria-live="polite">Total Characters: 0</span>
-    <div class="toolbar-actions">
-      <button type="button" id="autoConvert" class="small toggle-btn" aria-pressed="false">Auto: Off</button>
-      <button type="button" id="undo" class="small" title="Undo (Ctrl+Z)" disabled>Undo</button>
-      <button type="button" id="redo" class="small" title="Redo (Ctrl+Y)" disabled>Redo</button>
-      <button type="button" id="share" class="small">Share</button>
-      <button type="button" id="swap" class="small">Swap</button>
-      <button type="button" id="clear" class="small danger">Clear</button>
+    <div class="cmd-group cmd-right">
+      <button type="button" id="autoConvert" class="cmd-btn toggle-btn" aria-pressed="false" title="Automatically convert while typing">Auto: Off</button>
+      <span class="cmd-sep" aria-hidden="true"></span>
+      <button type="button" id="swap" class="cmd-btn ghost-cmd" title="Swap both boxes">⇄ Swap</button>
+      <button type="button" id="share" class="cmd-btn ghost-cmd" title="Share or export .txt">Share</button>
+      <button type="button" id="clear" class="cmd-btn ghost-cmd danger" title="Clear both boxes">Clear All</button>
     </div>
   </div>
 
-  <p id="status" role="status" aria-live="polite"></p>
+  <div class="workspace-grid">
+    <section class="card" aria-labelledby="legacyLabel">
+      <div class="card-header">
+        <label id="legacyLabel" for="legacy_text">DevLys 010</label>
+        <button type="button" class="expand-btn" data-expand="legacy_text" title="Open fullscreen editor">⤢ Expand</button>
+      </div>
+      <textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa"></textarea>
+      <div class="card-footer row">
+        <div class="footer-left">
+          <button type="button" class="quiet danger" data-clear="legacy_text">Clear</button>
+          <button type="button" class="quiet" data-paste="legacy_text">Paste</button>
+          <button type="button" class="quiet" data-copy="legacy_text">Copy</button>
+        </div>
+        <button type="button" id="toUnicode" class="btn-primary convert-btn">Convert to Unicode</button>
+      </div>
+    </section>
 
-  <details>
+    <section class="card" aria-labelledby="unicodeLabel">
+      <div class="card-header">
+        <label id="unicodeLabel" for="unicode_text">Unicode / Mangal</label>
+        <button type="button" class="expand-btn" data-expand="unicode_text" title="Open fullscreen editor">⤢ Expand</button>
+      </div>
+      <textarea id="unicode_text" lang="hi" placeholder="यूनिकोड / मंगल फ़ॉन्ट यहाँ भरें"></textarea>
+      <div class="card-footer row">
+        <div class="footer-left">
+          <button type="button" class="quiet danger" data-clear="unicode_text">Clear</button>
+          <button type="button" class="quiet" data-paste="unicode_text">Paste</button>
+          <button type="button" class="quiet" data-copy="unicode_text">Copy</button>
+        </div>
+        <button type="button" id="toLegacy" class="btn-primary convert-btn">Convert to DevLys</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="status-bar">
+    <span id="lblcount1" aria-live="polite">Total Characters: 0</span>
+    <span id="status" role="status" aria-live="polite"></span>
+  </div>
+
+  <details class="install-help">
     <summary>Offline installation instructions</summary>
     <ol>
       <li><strong>Android (Chrome):</strong> Open this site, tap the <strong>⋮</strong> menu, then tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
@@ -96,27 +112,32 @@
 <div id="editorOverlay" class="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle" aria-hidden="true">
   <div class="editor-shell">
     <div class="editor-topbar">
-      <button type="button" id="editorBack" class="editor-link">Back</button>
+      <button type="button" id="editorBack" class="editor-link">← Back</button>
       <strong id="editorTitle">Editor</strong>
-      <button type="button" id="editorDone" class="editor-link">Done</button>
+      <button type="button" id="editorDone" class="editor-done-btn">Done</button>
     </div>
-    <textarea id="fullEditor" class="full-editor" spellcheck="false"></textarea>
-    <div class="editor-controls">
-      <div class="size-control" role="group" aria-label="Text size">
-        <span>Text size</span>
+    <div class="editor-subbar">
+      <div class="segmented" role="group" aria-label="Editor history">
+        <button type="button" id="editorUndo" class="cmd-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button type="button" id="editorRedo" class="cmd-btn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+      </div>
+      <div class="size-control segmented" role="group" aria-label="Text size">
         <button type="button" data-size="18">S</button>
         <button type="button" data-size="22" class="active">M</button>
         <button type="button" data-size="28">L</button>
         <button type="button" data-size="34">XL</button>
-        <button type="button" id="editorUndo" class="size-action" title="Undo (Ctrl+Z)" disabled>Undo</button>
-        <button type="button" id="editorRedo" class="size-action" title="Redo (Ctrl+Y)" disabled>Redo</button>
-        <button type="button" id="editorShare" class="size-action">Share</button>
       </div>
+      <button type="button" id="editorShare" class="cmd-btn ghost-cmd">Share</button>
+    </div>
+    <textarea id="fullEditor" class="full-editor" spellcheck="false"></textarea>
+    <div class="editor-controls">
       <div class="editor-actions">
-        <button type="button" class="quiet danger" data-clear="fullEditor">Clear</button>
-        <button type="button" class="quiet" data-paste="fullEditor">Paste</button>
-        <button type="button" class="quiet" data-copy="fullEditor">Copy</button>
-        <button type="button" id="editorConvert">Convert</button>
+        <div class="footer-left">
+          <button type="button" class="quiet danger" data-clear="fullEditor">Clear</button>
+          <button type="button" class="quiet" data-paste="fullEditor">Paste</button>
+          <button type="button" class="quiet" data-copy="fullEditor">Copy</button>
+        </div>
+        <button type="button" id="editorConvert" class="btn-primary convert-btn">Convert</button>
       </div>
       <div class="editor-meta">
         <span id="editorCount" class="editor-count" aria-live="polite">Words: 0 | Characters: 0</span>

@@ -795,7 +795,7 @@ document.addEventListener("DOMContentLoaded", () => {
       discardAndCloseEditor();
       return;
     }
-    const unlockedNow = !$("app").classList.contains("hidden");
+    const unlockedNow = $("passwordOverlay").style.display === "none";
     if (!unlockedNow) return;
     const mod = e.ctrlKey || e.metaKey;
     if (!mod || e.altKey) return;
