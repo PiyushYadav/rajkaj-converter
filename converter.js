@@ -1,9 +1,7 @@
-
-
-        function convert_to_unicode() {
+function convert_to_unicode() {
 
             var array_one = new Array(
-            // "(",")", 
+            // "(",")",
 "ñ", "Q+Z", "sas", "aa", ")Z", "ZZ", "‘", "’", "“", "”",
 
 "å", "ƒ", "„", "…", "†", "‡", "ˆ", "‰", "Š", "‹",
@@ -35,7 +33,7 @@
 "^", "*", "Þ", "ß", "(", "¼", "½", "¿", "À", "¾", "A", "-", "&", "&", "Œ", "]", "~ ", "@")
 
             var array_two = new Array(
-            //"¼","½", 
+            //"¼","½",
 "॰", "QZ+", "sa", "a", "र्द्ध", "Z", "\"", "\"", "'", "'",
 
 "०", "१", "२", "३", "४", "५", "६", "७", "८", "९",
@@ -68,22 +66,16 @@
 
             //Corrections for Spelling mistakes (see above under the first Array):
             // "sas","aa","ZZ","=kk","f=k",
-            //
             // The following two characters are to be replaced through proper checking of locations:
             // "Z" )
-            // "र्" (reph) 
+            // "र्" (reph)
 
             // "f" )
-            // "ि"  
-
+            // "ि"
 
             var array_one_length = array_one.length;
 
-            var modified_substring = document.getElementById("legacy_text").value;
-
-            //****************************************************************************************
             //  Break the long text into small bunches of max. max_text_size  characters each.
-            //****************************************************************************************
             var text_size = document.getElementById("legacy_text").value.length;
 
             var processed_text = '';  //blank
@@ -97,7 +89,9 @@
 
                 if (sthiti2 < (text_size - max_text_size)) {
                     sthiti2 += max_text_size;
-                    while (document.getElementById("legacy_text").value.charAt(sthiti2) != ' ') { sthiti2--; }
+                    var limit2 = sthiti2;
+                    while (sthiti2 > sthiti1 && document.getElementById("legacy_text").value.charAt(sthiti2) != ' ') { sthiti2--; }
+                    if (sthiti2 === sthiti1) { sthiti2 = limit2; }
                 }
                 else { sthiti2 = text_size; chale_chalo = 0 }
 
@@ -107,21 +101,13 @@
 
                 processed_text += modified_substring;
 
-                //****************************************************************************************
                 //  Breaking part code over
-                //****************************************************************************************
-                //  processed_text = processed_text.replace( /mangal/g , "Krutidev010" ) ;   
-                
+
                 processed_text = processed_text.replaceAll('आॅफिस','ऑफिस');
                 processed_text = processed_text.replaceAll('पे्रषित','प्रेषित');
-                //console.log(processed_text);
 
                 document.getElementById("unicode_text").value = processed_text;
             }
-
-
-            // --------------------------------------------------
-
 
             function Replace_Symbols() {
 
@@ -129,9 +115,9 @@
 
                 if (modified_substring != "")  // if stringto be converted is non-blank then no need of any processing.
                 {
-                    for (input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
+                    for (var input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
 
-                        idx = 0;  // index of the symbol being searched for replacement
+                        var idx = 0;  // index of the symbol being searched for replacement
 
                         while (idx != -1) //whie-00
                         {
@@ -142,19 +128,12 @@
                         } // end of while-00 loop
                     } // end of for loop
 
-                    //**********************************************************************************
                     // Code for Replacing five Special glyphs
-                    //**********************************************************************************
 
-                    //**********************************************************************************
                     // Code for Glyph1 : ± (reph+anusvAr)
-                    //**********************************************************************************
                     modified_substring = modified_substring.replace(/±/g, "Zं"); // at some places  ì  is  used eg  in "कर्कंधु,पूर्णांक".
-                    //
-                    //**********************************************************************************
                     // Glyp2: Æ
                     // code for replacing "f" with "ि" and correcting its position too. (moving it one position forward)
-                    //**********************************************************************************
 
                     modified_substring = modified_substring.replace(/Æ/g, "र्f");  // at some places  Æ  is  used eg  in "धार्मिक".
 
@@ -165,14 +144,12 @@
                         var charecter_next_to_i = modified_substring.charAt(position_of_i + 1)
                         var charecter_to_be_replaced = "f" + charecter_next_to_i
                         modified_substring = modified_substring.replace(charecter_to_be_replaced, charecter_next_to_i + "ि")
-                        position_of_i = modified_substring.search(/f/, position_of_i + 1) // search for i ahead of the current position.
+                        position_of_i = modified_substring.indexOf("f", position_of_i + 1) // search for i ahead of the current position.
 
                     } // end of while-02 loop
 
-                    //**********************************************************************************
                     // Glyph3 & Glyph4: Ç  É
                     // code for replacing "fa" with "िं"  and correcting its position too.(moving it two positions forward)
-                    //**********************************************************************************
 
                     modified_substring = modified_substring.replace(/Ç/g, "fa"); // at some places  Ç  is  used eg  in "किंकर".
                     modified_substring = modified_substring.replace(/É/g, "र्fa"); // at some places  É  is  used eg  in "शर्मिंदा"
@@ -184,35 +161,16 @@
                         var charecter_next_to_ip2 = modified_substring.charAt(position_of_i + 2)
                         var charecter_to_be_replaced = "fa" + charecter_next_to_ip2
                         modified_substring = modified_substring.replace(charecter_to_be_replaced, charecter_next_to_ip2 + "िं")
-                        position_of_i = modified_substring.search(/fa/, position_of_i + 2) // search for i ahead of the current position.
+                        position_of_i = modified_substring.indexOf("fa", position_of_i + 2) // search for i ahead of the current position.
 
                     } // end of while-02 loop
 
-                    //**********************************************************************************
                     // Glyph5: Ê
                     // code for replacing "h" with "ी"  and correcting its position too.(moving it one positions forward)
-                    //**********************************************************************************
 
                     modified_substring = modified_substring.replace(/Ê/g, "ीZ"); // at some places  Ê  is  used eg  in "किंकर".
 
-
-                    /*
-                    var position_of_i = modified_substring.indexOf( "h" )
-
-                    while ( position_of_i != -1 )  //while-02
-                    {
-                    var charecter_next_to_i = modified_substring.charAt( position_of_i + 1 )
-                    var charecter_to_be_replaced = "h" + charecter_next_to_i
-                    modified_substring = modified_substring.replace( charecter_to_be_replaced , charecter_next_to_i + "ी" ) 
-                    position_of_i = modified_substring.search( /h/ , position_of_i + 1 ) // search for i ahead of the current position.
-
-                    } // end of while-02 loop
-                    */
-
-
-                    //**********************************************************************************
                     // End of Code for Replacing four Special glyphs
-                    //**********************************************************************************
 
                     // following loop to eliminate 'chhotee ee kee maatraa' on half-letters as a result of above transformation.
 
@@ -223,38 +181,29 @@
                         var consonent_next_to_wrong_ee = modified_substring.charAt(position_of_wrong_ee + 2)
                         var charecter_to_be_replaced = "ि्" + consonent_next_to_wrong_ee
                         modified_substring = modified_substring.replace(charecter_to_be_replaced, "्" + consonent_next_to_wrong_ee + "ि")
-                        position_of_wrong_ee = modified_substring.search(/ि्/, position_of_wrong_ee + 2) // search for 'wrong ee' ahead of the current position. 
+                        position_of_wrong_ee = modified_substring.indexOf("ि्", position_of_wrong_ee + 2) // search for 'wrong ee' ahead of the current position.
 
                     } // end of while-03 loop
 
-                    //**************************************
-                    // 
-                    //**************************************
-                    //   alert(modified_substring);
-                    //**************************************
-
                     // Eliminating reph "Z" and putting 'half - r' at proper position for this.
-                    set_of_matras = "अ आ इ ई उ ऊ ए ऐ ओ औ ा ि ी ु ू ृ े ै ो ौ ं : ँ ॅ"
+                    var set_of_matras = "अ आ इ ई उ ऊ ए ऐ ओ औ ा ि ी ु ू ृ े ै ो ौ ं : ँ ॅ";
                     var position_of_R = modified_substring.indexOf("Z")
 
                     while (position_of_R > 0)  // while-04
                     {
-                        probable_position_of_half_r = position_of_R - 1;
-                        var charecter_at_probable_position_of_half_r = modified_substring.charAt(probable_position_of_half_r)
+                        var probable_position_of_half_r = position_of_R - 1;
+                        var charecter_at_probable_position_of_half_r = modified_substring.charAt(probable_position_of_half_r);
 
-
-                        // trying to find non-maatra position left to current O (ie, half -r).
-
-                        while (set_of_matras.match(charecter_at_probable_position_of_half_r) != null)  // while-05
+                        // trying to find non-maatra position left to current Z (ie, half -r).
+                        while (probable_position_of_half_r >= 0 && charecter_at_probable_position_of_half_r !== "" && set_of_matras.includes(charecter_at_probable_position_of_half_r))  // while-05
                         {
                             probable_position_of_half_r = probable_position_of_half_r - 1;
-                            charecter_at_probable_position_of_half_r = modified_substring.charAt(probable_position_of_half_r);
-
+                            charecter_at_probable_position_of_half_r = probable_position_of_half_r >= 0 ? modified_substring.charAt(probable_position_of_half_r) : "";
                         } // end of while-05
+                        if (probable_position_of_half_r < 0) { probable_position_of_half_r = 0; }
 
-
-                        charecter_to_be_replaced = modified_substring.substr(probable_position_of_half_r, (position_of_R - probable_position_of_half_r));
-                        new_replacement_string = "र्" + charecter_to_be_replaced;
+                        var charecter_to_be_replaced = modified_substring.substr(probable_position_of_half_r, (position_of_R - probable_position_of_half_r));
+                        var new_replacement_string = "र्" + charecter_to_be_replaced;
                         charecter_to_be_replaced = charecter_to_be_replaced + "Z";
                         modified_substring = modified_substring.replace(charecter_to_be_replaced, new_replacement_string);
                         position_of_R = modified_substring.indexOf("Z");
@@ -263,21 +212,9 @@
 
                 } // end of IF  statement  meant to  supress processing of  blank  string.
 
-                //**************************************
-                //   alert(modified_substring);
-                //**************************************
-
-
             } // end of the function  Replace_Symbols
 
-
         } // end of Kritidev_to_unicode function
-
-
-
-
-
-
 
         function Convert_to_Kritidev_010() {
 
@@ -337,27 +274,17 @@
 "v‚", "‚", "ks", "kS", "k", "h", "q", "w", "`", "s", "S",
 "a", "¡", "%", "W", "·", "~ ", "~")   // "~j"
 
-            //************************************************************
-            //Put "Enter chunk size:" line before "<textarea name= ..." if required to be used.    
-            //************************************************************
-            //Enter chunk size: <input type="text" name="chunksize" value="6000" size="7" maxsize="7" style="text-align:right"><br/><br/>
-            //************************************************************
             // The following two characters are to be replaced through proper checking of locations:
 
-            // "र्" (reph) 
+            // "र्" (reph)
             // "Z" )
 
-            // "ि"  
+            // "ि"
             // "f" )
-
 
             var array_one_length = array_one.length;
 
-            var modified_substring = document.getElementById("unicode_text").value;
-
-            //****************************************************************************************
             //  Break the long text into small bunches of max. max_text_size  characters each.
-            //****************************************************************************************
             var text_size = document.getElementById("unicode_text").value.length;
 
             var processed_text = '';  //blank
@@ -366,17 +293,14 @@
 
             var max_text_size = 6000;
 
-            //************************************************************
-            // var max_text_size = chunksize;	
-            // alert(max_text_size);
-            //************************************************************
-
             while (chale_chalo == 1) {
                 sthiti1 = sthiti2;
 
                 if (sthiti2 < (text_size - max_text_size)) {
                     sthiti2 += max_text_size;
-                    while (document.getElementById("unicode_text").value.charAt(sthiti2) != ' ') { sthiti2--; }
+                    var limit2 = sthiti2;
+                    while (sthiti2 > sthiti1 && document.getElementById("unicode_text").value.charAt(sthiti2) != ' ') { sthiti2--; }
+                    if (sthiti2 === sthiti1) { sthiti2 = limit2; }
                 }
                 else { sthiti2 = text_size; chale_chalo = 0 }
 
@@ -386,27 +310,20 @@
 
                 processed_text += modified_substring;
 
-                //****************************************************************************************
                 //  Breaking part code over
-                //****************************************************************************************
-                //  processed_text = processed_text.replace( /mangal/g , "Krutidev010" ) ;   
 
                 document.getElementById("legacy_text").value = processed_text;
             }
 
-
-            //**************************************************
-
             function Replace_Symbols() {
-
 
                 // if string to be converted is non-blank then no need of any processing.
                 if (modified_substring != "") {
 
                     // first replace the two-byte nukta_varNa with corresponding one-byte nukta varNas.
 
-                    modified_substring = modified_substring.replace(/क़/, "क़");
-                    modified_substring = modified_substring.replace(/ख़‌/g, "ख़");
+                    modified_substring = modified_substring.replace(/क़/g, "क़");
+                    modified_substring = modified_substring.replace(/ख़/g, "ख़");
                     modified_substring = modified_substring.replace(/ग़/g, "ग़");
                     modified_substring = modified_substring.replace(/ज़/g, "ज़");
                     modified_substring = modified_substring.replace(/ड़/g, "ड़");
@@ -415,7 +332,6 @@
                     modified_substring = modified_substring.replace(/फ़/g, "फ़");
                     modified_substring = modified_substring.replace(/य़/g, "य़");
                     modified_substring = modified_substring.replace(/ऱ/g, "ऱ");
-
 
                     // code for replacing "ि" (chhotee ee kii maatraa) with "f"  and correcting its position too.
 
@@ -427,21 +343,18 @@
 
                         position_of_f = position_of_f - 1;
 
-                        while ((modified_substring.charAt(position_of_f - 1) == "्") & (position_of_f != 0)) {
+                        while ((modified_substring.charAt(position_of_f - 1) == "्") && (position_of_f > 0)) {
                             var string_to_be_replaced = modified_substring.charAt(position_of_f - 2) + "्";
                             modified_substring = modified_substring.replace(string_to_be_replaced + "f", "f" + string_to_be_replaced);
 
                             position_of_f = position_of_f - 2;
                         }
-                        position_of_f = modified_substring.search(/ि/, position_of_f + 1); // search for f ahead of the current position.
+                        position_of_f = modified_substring.indexOf("ि", position_of_f + 1); // search for f ahead of the current position.
 
                     } // end of while-02 loop
-                    //************************************************************     
-                    //     modified_substring = modified_substring.replace( /fर्/g , "£"  )  ;
-                    //************************************************************     
                     // Eliminating "र्" and putting  Z  at proper position for this.
 
-                    set_of_matras = "ािीुूृेैोौं:ँॅ"
+                    var set_of_matras = "ािीुूृेैोौं:ँॅ";
 
                     modified_substring += '  ';  // add two spaces after the string to avoid UNDEFINED char in the following code.
 
@@ -460,20 +373,17 @@
                             character_right_to_probable_position_of_Z = modified_substring.charAt(probable_position_of_Z + 1);
                         } // end of while-05
 
-                        string_to_be_replaced = modified_substring.substr(position_of_half_R + 2, (probable_position_of_Z - position_of_half_R - 1));
+                        var string_to_be_replaced = modified_substring.substr(position_of_half_R + 2, (probable_position_of_Z - position_of_half_R - 1));
                         modified_substring = modified_substring.replace("र्" + string_to_be_replaced, string_to_be_replaced + "Z");
                         position_of_half_R = modified_substring.indexOf("र्");
                     } // end of while-04
 
-
                     modified_substring = modified_substring.substr(0, modified_substring.length - 2);
-
-
 
                     //substitute array_two elements in place of corresponding array_one elements
 
-                    for (input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
-                        idx = 0;  // index of the symbol being searched for replacement
+                    for (var input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
+                        var idx = 0;  // index of the symbol being searched for replacement
 
                         while (idx != -1) //whie-00
                         {
@@ -488,8 +398,4 @@
 
         } // end of Convert_Unicode_to_Krutidev010 function
 
-        window.onload = function () {
-            document.getElementById("legacy_text").focus();
-        };
-
-    
+        // Initial focus is managed by app.js based on password overlay state.

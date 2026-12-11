@@ -6,17 +6,24 @@
   <meta name="theme-color" content="#174a7e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Raj Karya Hindi PRO">
+  <meta name="apple-mobile-web-app-title" content="RajyaKaryaHindi">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <title>Offline Font Converter</title>
+  <title>RajyaKaryaHindi Offline Font Converter</title>
   <link rel="stylesheet" href="app.css">
-  <script>try{const t=localStorage.getItem("rajkaj-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+  <script>
+    try {
+      const t = localStorage.getItem("rajyakaryahindi-theme");
+      document.documentElement.dataset.theme =
+        (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) ? "dark" : "light";
+    } catch (e) {}
+  </script>
 </head>
 <body>
-<div id="passwordOverlay" class="password-overlay">
+<div id="passwordOverlay" class="password-overlay" role="dialog" aria-modal="true" aria-labelledby="passwordHeading">
   <div class="password-card">
-    <h2>Hindi Converter</h2>
+    <h2 id="passwordHeading">RajyaKaryaHindi</h2>
     <input id="pwd" type="password" placeholder="Enter Password" autocomplete="current-password">
     <button type="button" id="passwordOpen">Open</button>
     <p id="msg" class="error" aria-live="polite"></p>
@@ -24,26 +31,63 @@
 </div>
 
 <header>
-  <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false"><span id="themeIcon" aria-hidden="true">☾</span><span id="themeLabel">Dark</span></button>
-  <div class="eyebrow">OFFLINE TOOL</div><h1>Font Converter</h1><p>DevLys 010 ↔ Unicode / Mangal</p>
+  <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false">
+    <span id="themeIcon" aria-hidden="true">☾</span>
+    <span id="themeLabel">Dark</span>
+  </button>
+  <div class="eyebrow">OFFLINE TOOL</div>
+  <h1>RajyaKaryaHindi Font Converter</h1>
+  <p>DevLys 010 ↔ Unicode / Mangal</p>
 </header>
+
 <main>
   <section class="card">
-    <div class="label-row"><label for="legacy_text">DevLys 010 text</label><button type="button" class="expand-btn" data-expand="legacy_text">Expand</button></div>
-    <textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa" oninput="updateCount()"></textarea>
-    <div class="row"><button id="toUnicode">Convert to Unicode ↓</button><button class="quiet" data-copy="legacy_text">Copy</button></div>
+    <div class="label-row">
+      <label for="legacy_text">DevLys 010 text</label>
+      <button type="button" class="expand-btn" data-expand="legacy_text">Expand</button>
+    </div>
+    <textarea id="legacy_text" spellcheck="false" placeholder="nsoY;kl 010 QksaV ;gk¡ Hkjsa"></textarea>
+    <div class="row">
+      <button type="button" class="quiet danger" data-clear="legacy_text">Clear</button>
+      <button type="button" class="quiet" data-paste="legacy_text">Paste</button>
+      <button type="button" class="quiet" data-copy="legacy_text">Copy</button>
+      <button type="button" id="toUnicode">Convert to Unicode ↓</button>
+    </div>
   </section>
+
   <section class="card">
-    <div class="label-row"><label for="unicode_text">Unicode / Mangal text</label><button type="button" class="expand-btn" data-expand="unicode_text">Expand</button></div>
-    <textarea id="unicode_text" lang="hi" placeholder="यूनिकोड/मंगल फोंट यहाँ भरें" oninput="updateCount()"></textarea>
-    <div class="row"><button id="toLegacy">Convert to DevLys ↑</button><button class="quiet" data-copy="unicode_text">Copy</button></div>
+    <div class="label-row">
+      <label for="unicode_text">Unicode / Mangal text</label>
+      <button type="button" class="expand-btn" data-expand="unicode_text">Expand</button>
+    </div>
+    <textarea id="unicode_text" lang="hi" placeholder="यूनिकोड/मंगल फोंट यहाँ भरें"></textarea>
+    <div class="row">
+      <button type="button" class="quiet danger" data-clear="unicode_text">Clear</button>
+      <button type="button" class="quiet" data-paste="unicode_text">Paste</button>
+      <button type="button" class="quiet" data-copy="unicode_text">Copy</button>
+      <button type="button" id="toLegacy">Convert to DevLys ↑</button>
+    </div>
   </section>
-  <div class="toolbar"><span id="lblcount1" aria-live="polite">Total Characters: 0</span><button id="swap" class="small">Swap</button><button id="clear" class="small danger">Clear</button></div>
+
+  <div class="toolbar">
+    <span id="lblcount1" aria-live="polite">Total Characters: 0</span>
+    <button type="button" id="swap" class="small">Swap</button>
+    <button type="button" id="clear" class="small danger">Clear</button>
+  </div>
+
   <p id="status" role="status" aria-live="polite"></p>
-  <details><summary>Offline installation instructions</summary><ol><li>Open the site in Chrome or Safari on your phone.</li><li>Tap Share, then <strong>Add to Home Screen</strong>.</li><li>Open it once while online. It will then work offline.</li></ol></details>
+
+  <details>
+    <summary>Offline installation instructions</summary>
+    <ol>
+      <li><strong>Android (Chrome):</strong> Open this site, tap the <strong>⋮</strong> menu, then tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+      <li><strong>iPhone / iPad (Safari):</strong> Open this site, tap <strong>Share</strong>, then tap <strong>Add to Home Screen</strong>.</li>
+      <li>Open the installed app once while online. It will then work completely offline.</li>
+    </ol>
+  </details>
 </main>
 
-<div id="editorOverlay" class="editor-overlay" aria-hidden="true">
+<div id="editorOverlay" class="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle" aria-hidden="true">
   <div class="editor-shell">
     <div class="editor-topbar">
       <button type="button" id="editorClose" class="editor-link">Close</button>
@@ -54,18 +98,26 @@
     <div class="editor-controls">
       <div class="size-control" role="group" aria-label="Text size">
         <span>Text size</span>
-        <button type="button" data-size="18">S</button><button type="button" data-size="22" class="active">M</button><button type="button" data-size="28">L</button><button type="button" data-size="34">XL</button>
+        <button type="button" data-size="18">S</button>
+        <button type="button" data-size="22" class="active">M</button>
+        <button type="button" data-size="28">L</button>
+        <button type="button" data-size="34">XL</button>
       </div>
       <div class="editor-actions">
+        <button type="button" class="quiet danger" data-clear="fullEditor">Clear</button>
+        <button type="button" class="quiet" data-paste="fullEditor">Paste</button>
+        <button type="button" class="quiet" data-copy="fullEditor">Copy</button>
         <button type="button" id="editorConvert">Convert</button>
-        <button type="button" id="editorCopy" class="quiet">Copy</button>
-        <button type="button" id="editorClear" class="quiet danger">Clear</button>
       </div>
-      <div id="editorCount" class="editor-count" aria-live="polite">Characters: 0</div>
+      <div class="editor-meta">
+        <span id="editorCount" class="editor-count" aria-live="polite">Words: 0 | Characters: 0</span>
+        <span id="editorStatus" class="editor-status" role="status" aria-live="polite"></span>
+      </div>
     </div>
   </div>
 </div>
 
 <script src="converter.js"></script>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
