@@ -99,7 +99,6 @@ async function checkPassword() {
       try { localStorage.setItem(AUTH_KEY, "yes"); } catch (e) {}
       $("passwordOverlay").style.display = "none";
       message.textContent = "";
-      $("legacy_text").focus();
     } else {
       message.textContent = "Incorrect password";
       $("pwd").select();
@@ -868,7 +867,6 @@ document.addEventListener("DOMContentLoaded", () => {
   try { unlocked = localStorage.getItem(AUTH_KEY) === "yes"; } catch (e) {}
   if (unlocked) {
     $("passwordOverlay").style.display = "none";
-    $("legacy_text").focus();
   } else {
     $("pwd").focus();
   }
