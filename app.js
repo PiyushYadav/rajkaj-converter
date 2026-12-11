@@ -4,7 +4,8 @@ const AUTH_KEY = "rajyakaryahindi_auth";
 const THEME_KEY = "rajyakaryahindi-theme";
 const AUTOCONVERT_KEY = "rajyakaryahindi-autoconvert";
 const DRAFT_KEY = "rajyakaryahindi-draft";
-const MAX_UNDO = 25;
+const TYPING_PAUSE_MS = 600;
+const WORD_BREAK_RE = /[\s।.,?!;:\-()\[\]{}"'\/\\]/;
 
 let activeField = null;
 let lastFocusedBeforeEditor = null;
@@ -14,9 +15,7 @@ let autoConvertTimer = null;
 let draftSaveTimer = null;
 let autoConvertEnabled = false;
 let isAutoConverting = false;
-
-const undoStack = [];
-const editorUndoStack = [];
+let isProgrammaticEdit = false;
 
 // Pure-JS SHA-256 fallback for non-HTTPS contexts (e.g. file:// or local LAN HTTP)
 function sha256Fallback(message) {
@@ -159,61 +158,217 @@ function setAppHeight() {
   document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
 }
 
-// Undo history helpers
-function updateUndoButtons() {
-  $("undo").disabled = undoStack.length === 0;
-  $("editorUndo").disabled = editorUndoStack.length === 0;
+// Unlimited MS Word-style Undo / Redo history manager
+function createHistoryManager(equalsFn) {
+  return {
+    stack: [],
+    index: -1,
+    timer: null,
+    pending: false,
+    lastField: null,
+    lastEditKind: null,
+    init(state) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.pending = false;
+      this.lastField = null;
+      this.lastEditKind = null;
+      this.stack = [state];
+      this.index = 0;
+    },
+    commit(state) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.pending = false;
+      const cur = this.stack[this.index];
+      if (cur && equalsFn(cur, state)) return false;
+      this.stack.length = this.index + 1;
+      this.stack.push(state);
+      this.index = this.stack.length - 1;
+      return true;
+    },
+    replaceCurrent(state) {
+      if (this.index >= 0) {
+        this.stack[this.index] = state;
+      } else {
+        this.init(state);
+      }
+    },
+    canUndo() {
+      return this.index > 0 || this.pending;
+    },
+    canRedo() {
+      return this.index >= 0 && this.index < this.stack.length - 1;
+    },
+    undo(getCurrentState) {
+      if (this.pending && getCurrentState) {
+        this.commit(getCurrentState());
+      }
+      if (this.index <= 0) return null;
+      this.index -= 1;
+      this.lastEditKind = null;
+      return this.stack[this.index];
+    },
+    redo() {
+      if (this.index < 0 || this.index >= this.stack.length - 1) return null;
+      this.index += 1;
+      this.lastEditKind = null;
+      return this.stack[this.index];
+    },
+    recordTyping(getCurrentState, inputEvent, fieldId, onCommit) {
+      const inputType = (inputEvent && inputEvent.inputType) || "";
+      const data = inputEvent && typeof inputEvent.data === "string" ? inputEvent.data : "";
+      const isDelete = inputType.startsWith("delete");
+      const isBulk = inputType === "insertFromPaste" || inputType === "insertFromDrop" || inputType === "deleteByCut" || data.length > 1;
+      const editKind = isDelete ? "delete" : "insert";
+
+      // If switching fields or switching between typing and deleting, checkpoint the previous state first
+      if (this.pending && (this.lastField !== fieldId || this.lastEditKind !== editKind)) {
+        this.commit(getCurrentState());
+        if (onCommit) onCommit();
+      }
+
+      this.lastField = fieldId;
+      this.lastEditKind = editKind;
+      this.pending = true;
+      clearTimeout(this.timer);
+
+      const isWordBreak = isBulk || inputType === "insertLineBreak" || inputType === "insertParagraph" || (data && WORD_BREAK_RE.test(data));
+      if (isWordBreak) {
+        this.commit(getCurrentState());
+        if (onCommit) onCommit();
+      } else {
+        this.timer = setTimeout(() => {
+          this.commit(getCurrentState());
+          if (onCommit) onCommit();
+        }, TYPING_PAUSE_MS);
+      }
+    },
+    flush(getCurrentState) {
+      if (this.pending && getCurrentState) {
+        this.commit(getCurrentState());
+      }
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.pending = false;
+      this.lastEditKind = null;
+    }
+  };
 }
 
-function pushUndoSnapshot() {
-  const snap = {
+const mainHistory = createHistoryManager((a, b) => a.legacy === b.legacy && a.unicode === b.unicode);
+const editorHistory = createHistoryManager((a, b) => a.field === b.field && a.value === b.value);
+
+function captureMainState(preferredId) {
+  const activeId = preferredId || (document.activeElement && (document.activeElement.id === "legacy_text" || document.activeElement.id === "unicode_text") ? document.activeElement.id : null);
+  const el = activeId ? $(activeId) : null;
+  return {
     legacy: $("legacy_text").value,
-    unicode: $("unicode_text").value
+    unicode: $("unicode_text").value,
+    activeId,
+    selStart: el ? (el.selectionStart ?? el.value.length) : null,
+    selEnd: el ? (el.selectionEnd ?? el.value.length) : null
   };
-  const top = undoStack[undoStack.length - 1];
-  if (top && top.legacy === snap.legacy && top.unicode === snap.unicode) return;
-  undoStack.push(snap);
-  if (undoStack.length > MAX_UNDO) undoStack.shift();
+}
+
+function captureEditorState() {
+  const fullEditor = $("fullEditor");
+  return {
+    field: activeField,
+    value: fullEditor.value,
+    selStart: fullEditor.selectionStart ?? fullEditor.value.length,
+    selEnd: fullEditor.selectionEnd ?? fullEditor.value.length
+  };
+}
+
+function updateUndoButtons() {
+  $("undo").disabled = !mainHistory.canUndo();
+  $("redo").disabled = !mainHistory.canRedo();
+  $("editorUndo").disabled = !editorHistory.canUndo();
+  $("editorRedo").disabled = !editorHistory.canRedo();
+}
+
+function commitMainSnapshot(preferredId) {
+  mainHistory.commit(captureMainState(preferredId));
   updateUndoButtons();
+}
+
+function commitEditorSnapshot() {
+  editorHistory.commit(captureEditorState());
+  updateUndoButtons();
+}
+
+function applyMainSnapshot(snap, message) {
+  if (!snap) return;
+  clearTimeout(autoConvertTimer);
+  isProgrammaticEdit = true;
+  try {
+    $("legacy_text").value = snap.legacy;
+    $("unicode_text").value = snap.unicode;
+    if (snap.activeId && $(snap.activeId)) {
+      const el = $(snap.activeId);
+      el.focus();
+      if (typeof snap.selStart === "number" && typeof snap.selEnd === "number") {
+        el.setSelectionRange(snap.selStart, snap.selEnd);
+      }
+    }
+    updateCount();
+    saveDraft();
+  } finally {
+    isProgrammaticEdit = false;
+  }
+  updateUndoButtons();
+  flash(message);
 }
 
 function performUndo() {
-  if (undoStack.length === 0) return;
-  const snap = undoStack.pop();
-  $("legacy_text").value = snap.legacy;
-  $("unicode_text").value = snap.unicode;
-  updateCount();
-  saveDraft();
-  updateUndoButtons();
-  flash("Undone");
+  const snap = mainHistory.undo(() => captureMainState());
+  if (!snap) return;
+  applyMainSnapshot(snap, mainHistory.index > 0 ? `Undone (${mainHistory.index} left)` : "Undone (start)");
 }
 
-function pushEditorUndoSnapshot() {
-  const snap = {
-    field: activeField,
-    value: $("fullEditor").value
-  };
-  const top = editorUndoStack[editorUndoStack.length - 1];
-  if (top && top.field === snap.field && top.value === snap.value) return;
-  editorUndoStack.push(snap);
-  if (editorUndoStack.length > MAX_UNDO) editorUndoStack.shift();
+function performRedo() {
+  const snap = mainHistory.redo();
+  if (!snap) return;
+  const ahead = mainHistory.stack.length - 1 - mainHistory.index;
+  applyMainSnapshot(snap, ahead > 0 ? `Redone (${ahead} left)` : "Redone");
+}
+
+function applyEditorSnapshot(snap, message) {
+  if (!snap) return;
+  isProgrammaticEdit = true;
+  try {
+    activeField = snap.field;
+    const fullEditor = $("fullEditor");
+    fullEditor.value = snap.value;
+    const isLegacy = activeField === "legacy_text";
+    fullEditor.classList.toggle("legacy-font", isLegacy);
+    fullEditor.lang = isLegacy ? "" : "hi";
+    $("editorTitle").textContent = isLegacy ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
+    $("editorConvert").textContent = isLegacy ? "Convert to Unicode" : "Convert to DevLys";
+    fullEditor.focus();
+    if (typeof snap.selStart === "number" && typeof snap.selEnd === "number") {
+      fullEditor.setSelectionRange(snap.selStart, snap.selEnd);
+    }
+    editorCount();
+  } finally {
+    isProgrammaticEdit = false;
+  }
   updateUndoButtons();
+  flash(message);
 }
 
 function performEditorUndo() {
-  if (editorUndoStack.length === 0) return;
-  const snap = editorUndoStack.pop();
-  activeField = snap.field;
-  const fullEditor = $("fullEditor");
-  fullEditor.value = snap.value;
-  const isLegacy = activeField === "legacy_text";
-  fullEditor.classList.toggle("legacy-font", isLegacy);
-  fullEditor.lang = isLegacy ? "" : "hi";
-  $("editorTitle").textContent = isLegacy ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
-  $("editorConvert").textContent = isLegacy ? "Convert to Unicode" : "Convert to DevLys";
-  editorCount();
-  updateUndoButtons();
-  flash("Undone");
+  const snap = editorHistory.undo(() => captureEditorState());
+  if (!snap) return;
+  applyEditorSnapshot(snap, editorHistory.index > 0 ? `Undone (${editorHistory.index} left)` : "Undone (start)");
+}
+
+function performEditorRedo() {
+  const snap = editorHistory.redo();
+  if (!snap) return;
+  const ahead = editorHistory.stack.length - 1 - editorHistory.index;
+  applyEditorSnapshot(snap, ahead > 0 ? `Redone (${ahead} left)` : "Redone");
 }
 
 // Auto-convert helpers
@@ -240,6 +395,9 @@ function scheduleAutoConvert(sourceId, immediate = false) {
       }
       updateCount();
       saveDraft();
+      if (!mainHistory.pending) {
+        mainHistory.replaceCurrent(captureMainState(sourceId));
+      }
     } finally {
       isAutoConverting = false;
     }
@@ -283,16 +441,17 @@ async function shareText(text) {
 // Fullscreen editor (Back discards, Done saves)
 function openEditor(id) {
   lastFocusedBeforeEditor = document.activeElement;
+  mainHistory.flush(() => captureMainState());
   editorSnapshotBeforeOpen = {
     legacy: $("legacy_text").value,
     unicode: $("unicode_text").value
   };
-  editorUndoStack.length = 0;
-  updateUndoButtons();
 
   activeField = id;
   const fullEditor = $("fullEditor");
   fullEditor.value = $(id).value;
+  editorHistory.init(captureEditorState());
+  updateUndoButtons();
   fullEditor.classList.toggle("legacy-font", id === "legacy_text");
   fullEditor.lang = id === "unicode_text" ? "hi" : "";
   $("editorTitle").textContent = id === "legacy_text" ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
@@ -311,7 +470,9 @@ function hideEditorOverlay() {
   document.body.classList.remove("editor-open");
   activeField = null;
   editorSnapshotBeforeOpen = null;
-  editorUndoStack.length = 0;
+  editorHistory.init({ field: null, value: "", selStart: 0, selEnd: 0 });
+  editorHistory.stack = [];
+  editorHistory.index = -1;
   updateUndoButtons();
   if (lastFocusedBeforeEditor && typeof lastFocusedBeforeEditor.focus === "function") {
     lastFocusedBeforeEditor.focus();
@@ -328,13 +489,12 @@ function saveAndCloseEditor() {
                     (activeField === "unicode_text" && nextValue !== prevUnicode) ||
                     $("legacy_text").value !== prevLegacy ||
                     $("unicode_text").value !== prevUnicode;
-    if (changed && editorSnapshotBeforeOpen) {
-      undoStack.push(editorSnapshotBeforeOpen);
-      if (undoStack.length > MAX_UNDO) undoStack.shift();
-    }
     $(activeField).value = nextValue;
     if (autoConvertEnabled) {
       scheduleAutoConvert(activeField, true);
+    }
+    if (changed) {
+      commitMainSnapshot(activeField);
     }
     updateCount();
     saveDraft();
@@ -353,7 +513,7 @@ function discardAndCloseEditor() {
 }
 
 function convertFromEditor() {
-  pushEditorUndoSnapshot();
+  editorHistory.flush(() => captureEditorState());
   const fullEditor = $("fullEditor");
   $(activeField).value = fullEditor.value;
   if (activeField === "legacy_text") {
@@ -374,6 +534,7 @@ function convertFromEditor() {
     $("editorConvert").textContent = "Convert to Unicode";
   }
   editorCount();
+  commitEditorSnapshot();
   flash("Converted");
 }
 
@@ -411,16 +572,26 @@ async function pasteIntoTextarea(textarea) {
       return;
     }
     if (textarea.id === "fullEditor") {
-      pushEditorUndoSnapshot();
+      editorHistory.flush(() => captureEditorState());
     } else {
-      pushUndoSnapshot();
+      mainHistory.flush(() => captureMainState(textarea.id));
     }
     const start = textarea.selectionStart ?? textarea.value.length;
     const end = textarea.selectionEnd ?? textarea.value.length;
-    textarea.setRangeText(text, start, end, "end");
-    textarea.dispatchEvent(new Event("input", { bubbles: true }));
-    if (textarea.id !== "fullEditor" && autoConvertEnabled) {
-      scheduleAutoConvert(textarea.id, true);
+    isProgrammaticEdit = true;
+    try {
+      textarea.setRangeText(text, start, end, "end");
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      if (textarea.id !== "fullEditor" && autoConvertEnabled) {
+        scheduleAutoConvert(textarea.id, true);
+      }
+    } finally {
+      isProgrammaticEdit = false;
+    }
+    if (textarea.id === "fullEditor") {
+      commitEditorSnapshot();
+    } else {
+      commitMainSnapshot(textarea.id);
     }
     textarea.focus();
     flash("Pasted");
@@ -433,12 +604,25 @@ async function pasteIntoTextarea(textarea) {
 function clearTextarea(textarea) {
   if (!textarea || !textarea.value) return;
   if (textarea.id === "fullEditor") {
-    pushEditorUndoSnapshot();
+    editorHistory.flush(() => captureEditorState());
   } else {
-    pushUndoSnapshot();
+    mainHistory.flush(() => captureMainState(textarea.id));
   }
-  textarea.value = "";
-  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  isProgrammaticEdit = true;
+  try {
+    textarea.value = "";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    if (textarea.id !== "fullEditor" && autoConvertEnabled) {
+      scheduleAutoConvert(textarea.id, true);
+    }
+  } finally {
+    isProgrammaticEdit = false;
+  }
+  if (textarea.id === "fullEditor") {
+    commitEditorSnapshot();
+  } else {
+    commitMainSnapshot(textarea.id);
+  }
   flash("Cleared — tap Undo to restore");
 }
 
@@ -446,8 +630,23 @@ function enableTabAsSpaces(textarea) {
   textarea.addEventListener("keydown", function (event) {
     if (event.key !== "Tab") return;
     event.preventDefault();
-    this.setRangeText("    ", this.selectionStart, this.selectionEnd, "end");
-    this.dispatchEvent(new Event("input", { bubbles: true }));
+    if (this.id === "fullEditor") {
+      editorHistory.flush(() => captureEditorState());
+    } else {
+      mainHistory.flush(() => captureMainState(this.id));
+    }
+    isProgrammaticEdit = true;
+    try {
+      this.setRangeText("    ", this.selectionStart, this.selectionEnd, "end");
+      this.dispatchEvent(new Event("input", { bubbles: true }));
+    } finally {
+      isProgrammaticEdit = false;
+    }
+    if (this.id === "fullEditor") {
+      commitEditorSnapshot();
+    } else {
+      commitMainSnapshot(this.id);
+    }
   });
 }
 
@@ -499,53 +698,72 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  $("legacy_text").addEventListener("input", () => {
+  $("legacy_text").addEventListener("input", e => {
     updateCount();
     scheduleSaveDraft();
     scheduleAutoConvert("legacy_text");
+    if (!isProgrammaticEdit) {
+      mainHistory.recordTyping(() => captureMainState("legacy_text"), e, "legacy_text", updateUndoButtons);
+      updateUndoButtons();
+    }
   });
-  $("unicode_text").addEventListener("input", () => {
+  $("unicode_text").addEventListener("input", e => {
     updateCount();
     scheduleSaveDraft();
     scheduleAutoConvert("unicode_text");
+    if (!isProgrammaticEdit) {
+      mainHistory.recordTyping(() => captureMainState("unicode_text"), e, "unicode_text", updateUndoButtons);
+      updateUndoButtons();
+    }
   });
-  $("fullEditor").addEventListener("input", editorCount);
+  $("fullEditor").addEventListener("input", e => {
+    editorCount();
+    if (!isProgrammaticEdit) {
+      editorHistory.recordTyping(() => captureEditorState(), e, "fullEditor", updateUndoButtons);
+      updateUndoButtons();
+    }
+  });
 
   $("toUnicode").addEventListener("click", () => {
-    pushUndoSnapshot();
+    mainHistory.flush(() => captureMainState("legacy_text"));
     convert_to_unicode();
     updateCount();
     saveDraft();
+    commitMainSnapshot("unicode_text");
     flash("Converted to Unicode");
   });
   $("toLegacy").addEventListener("click", () => {
-    pushUndoSnapshot();
+    mainHistory.flush(() => captureMainState("unicode_text"));
     Convert_to_Kritidev_010();
     updateCount();
     saveDraft();
+    commitMainSnapshot("legacy_text");
     flash("Converted to DevLys 010");
   });
   $("clear").addEventListener("click", () => {
     if ($("legacy_text").value || $("unicode_text").value) {
-      pushUndoSnapshot();
+      mainHistory.flush(() => captureMainState());
       $("legacy_text").value = "";
       $("unicode_text").value = "";
       updateCount();
       saveDraft();
+      commitMainSnapshot();
       flash("Cleared — tap Undo to restore");
     }
   });
   $("swap").addEventListener("click", () => {
     if (!$("legacy_text").value && !$("unicode_text").value) return;
-    pushUndoSnapshot();
+    mainHistory.flush(() => captureMainState());
     const a = $("legacy_text").value;
     $("legacy_text").value = $("unicode_text").value;
     $("unicode_text").value = a;
     updateCount();
     saveDraft();
+    commitMainSnapshot();
     flash("Swapped");
   });
   $("undo").addEventListener("click", performUndo);
+  $("redo").addEventListener("click", performRedo);
   $("share").addEventListener("click", () => {
     const text = $("unicode_text").value.trim() || $("legacy_text").value.trim();
     shareText(text);
@@ -568,11 +786,28 @@ document.addEventListener("DOMContentLoaded", () => {
   $("editorDone").addEventListener("click", saveAndCloseEditor);
   $("editorConvert").addEventListener("click", convertFromEditor);
   $("editorUndo").addEventListener("click", performEditorUndo);
+  $("editorRedo").addEventListener("click", performEditorRedo);
   $("editorShare").addEventListener("click", () => shareText($("fullEditor").value));
 
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && $("editorOverlay").classList.contains("open")) {
+    const editorOpen = $("editorOverlay").classList.contains("open");
+    if (e.key === "Escape" && editorOpen) {
       discardAndCloseEditor();
+      return;
+    }
+    const unlockedNow = !$("app").classList.contains("hidden");
+    if (!unlockedNow) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === "z" && !e.shiftKey) {
+      e.preventDefault();
+      if (editorOpen) performEditorUndo();
+      else performUndo();
+    } else if (key === "y" || (key === "z" && e.shiftKey)) {
+      e.preventDefault();
+      if (editorOpen) performEditorRedo();
+      else performRedo();
     }
   });
 
@@ -591,6 +826,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   window.addEventListener("resize", setAppHeight);
   const restored = restoreDraft();
+  mainHistory.init(captureMainState());
   window.addEventListener("pagehide", saveDraft);
   setAppHeight();
   updateCount();

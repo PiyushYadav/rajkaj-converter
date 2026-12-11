@@ -73,7 +73,8 @@
     <span id="lblcount1" aria-live="polite">Total Characters: 0</span>
     <div class="toolbar-actions">
       <button type="button" id="autoConvert" class="small toggle-btn" aria-pressed="false">Auto: Off</button>
-      <button type="button" id="undo" class="small" disabled>Undo</button>
+      <button type="button" id="undo" class="small" title="Undo (Ctrl+Z)" disabled>Undo</button>
+      <button type="button" id="redo" class="small" title="Redo (Ctrl+Y)" disabled>Redo</button>
       <button type="button" id="share" class="small">Share</button>
       <button type="button" id="swap" class="small">Swap</button>
       <button type="button" id="clear" class="small danger">Clear</button>
@@ -107,7 +108,8 @@
         <button type="button" data-size="22" class="active">M</button>
         <button type="button" data-size="28">L</button>
         <button type="button" data-size="34">XL</button>
-        <button type="button" id="editorUndo" class="size-action" disabled>Undo</button>
+        <button type="button" id="editorUndo" class="size-action" title="Undo (Ctrl+Z)" disabled>Undo</button>
+        <button type="button" id="editorRedo" class="size-action" title="Redo (Ctrl+Y)" disabled>Redo</button>
         <button type="button" id="editorShare" class="size-action">Share</button>
       </div>
       <div class="editor-actions">
