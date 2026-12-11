@@ -51,13 +51,6 @@ An offline-first Progressive Web App (PWA) for bidirectional conversion between 
 └── screenshot-editor.png    # Fullscreen editor screenshot
 ```
 
-## Deploying to GitHub Pages
-
-1. Upload all files to the root of your GitHub repository.
-2. Go to **Settings → Pages** in your repository.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, select your main branch and `/ (root)`, and click **Save**.
-4. Open the published HTTPS URL once while online so the service worker caches all assets for offline use.
-
 ## Installing on Your Phone
 
 - **Android (Chrome)**: Open the site, tap the **⋮** menu, and select **Install app** (or **Add to Home screen**).
