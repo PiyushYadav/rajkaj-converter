@@ -6,8 +6,16 @@ const AUTOCONVERT_KEY = "rajyakaryahindi-autoconvert";
 const DRAFT_KEY = "rajyakaryahindi-draft";
 const TYPING_PAUSE_MS = 600;
 const WORD_BREAK_RE = /[\s।.,?!;:\-()\[\]{}"'\/\\]/;
+// Optically matched S/M/L/XL sizes (DevLys 010 cap height is 516/1000 vs Unicode ~622/1000 => ~1.21x)
+const EDITOR_FONT_SIZES = {
+  S:  { unicode: 18, legacy: 22 },
+  M:  { unicode: 22, legacy: 27 },
+  L:  { unicode: 28, legacy: 34 },
+  XL: { unicode: 34, legacy: 41 }
+};
 
 let activeField = null;
+let currentEditorSize = "M";
 let lastFocusedBeforeEditor = null;
 let editorSnapshotBeforeOpen = null;
 let flashTimer = null;
@@ -334,6 +342,20 @@ function performRedo() {
   applyMainSnapshot(snap, ahead > 0 ? `Redone (${ahead} left)` : "Redone");
 }
 
+function applyEditorFontSize(sizeKey) {
+  if (sizeKey && EDITOR_FONT_SIZES[sizeKey]) {
+    currentEditorSize = sizeKey;
+  }
+  const preset = EDITOR_FONT_SIZES[currentEditorSize] || EDITOR_FONT_SIZES.M;
+  const isLegacy = activeField === "legacy_text";
+  const fullEditor = $("fullEditor");
+  fullEditor.style.fontSize = (isLegacy ? preset.legacy : preset.unicode) + "px";
+  fullEditor.style.lineHeight = isLegacy ? "1.5" : "1.65";
+  document.querySelectorAll("[data-size]").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.size === currentEditorSize)
+  );
+}
+
 function applyEditorSnapshot(snap, message) {
   if (!snap) return;
   isProgrammaticEdit = true;
@@ -344,6 +366,7 @@ function applyEditorSnapshot(snap, message) {
     const isLegacy = activeField === "legacy_text";
     fullEditor.classList.toggle("legacy-font", isLegacy);
     fullEditor.lang = isLegacy ? "" : "hi";
+    applyEditorFontSize();
     $("editorTitle").textContent = isLegacy ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
     $("editorConvert").textContent = isLegacy ? "Convert to Unicode" : "Convert to DevLys";
     fullEditor.focus();
@@ -454,6 +477,7 @@ function openEditor(id) {
   updateUndoButtons();
   fullEditor.classList.toggle("legacy-font", id === "legacy_text");
   fullEditor.lang = id === "unicode_text" ? "hi" : "";
+  applyEditorFontSize();
   $("editorTitle").textContent = id === "legacy_text" ? "DevLys 010 Editor" : "Unicode / Mangal Editor";
   $("editorConvert").textContent = id === "legacy_text" ? "Convert to Unicode" : "Convert to DevLys";
   $("editorOverlay").classList.add("open");
@@ -533,6 +557,7 @@ function convertFromEditor() {
     $("editorTitle").textContent = "DevLys 010 Result";
     $("editorConvert").textContent = "Convert to Unicode";
   }
+  applyEditorFontSize();
   editorCount();
   commitEditorSnapshot();
   flash("Converted");
@@ -812,10 +837,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.querySelectorAll("[data-size]").forEach(b =>
-    b.addEventListener("click", () => {
-      $("fullEditor").style.fontSize = b.dataset.size + "px";
-      document.querySelectorAll("[data-size]").forEach(x => x.classList.toggle("active", x === b));
-    })
+    b.addEventListener("click", () => applyEditorFontSize(b.dataset.size))
   );
 
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));

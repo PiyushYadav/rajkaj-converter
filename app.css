@@ -404,6 +404,11 @@ textarea::placeholder {
   font-feature-settings: "kern" 1;
 }
 
+#legacy_text {
+  font-size: 24px;
+  line-height: 1.5;
+}
+
 .card-footer {
   display: flex;
   align-items: center;
@@ -725,6 +730,10 @@ html[data-theme="dark"] .size-control button.active {
     min-height: 210px;
     padding: 13px;
     font-size: 19px;
+  }
+
+  #legacy_text {
+    font-size: 23px;
   }
 }
 
