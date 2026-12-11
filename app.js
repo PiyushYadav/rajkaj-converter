@@ -166,47 +166,30 @@ function editorCount() {
   $("editorCount").textContent = `Words: ${words} | Characters: ${text.length}`;
 }
 
-let stableHeight = 0;
-let stableWidth = 0;
-
-function syncKeyboardScroll() {
-  const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
-  const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
-  const active = document.activeElement;
-  const isMainTextarea = Boolean(active && (active.id === "legacy_text" || active.id === "unicode_text"));
-  const kbHeight = Math.max(0, stableHeight - vh);
-
-  if (!editorOpen && isMainTextarea && kbHeight > 80) {
-    document.documentElement.style.paddingBottom = `${kbHeight}px`;
-    if (active.id === "unicode_text") {
-      const card = active.closest(".card");
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        const overflow = rect.bottom - (vh - 8);
-        if (overflow > 0) {
-          window.scrollTo(0, Math.max(0, window.scrollY + overflow));
-        }
-      }
-    }
-  } else if (document.documentElement.style.paddingBottom) {
-    document.documentElement.style.paddingBottom = "";
+function syncWorkspaceScroll() {
+  if (window.scrollY !== 0 || window.scrollX !== 0) {
     window.scrollTo(0, 0);
+  }
+  const grid = document.querySelector(".workspace-grid");
+  if (!grid) return;
+  const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
+  if (editorOpen) return;
+
+  const active = document.activeElement;
+  if (active && active.id === "unicode_text" && grid.scrollHeight > grid.clientHeight + 2) {
+    grid.scrollTop = grid.scrollHeight;
+  } else if (active && active.id === "legacy_text") {
+    grid.scrollTop = 0;
+  } else if (grid.scrollHeight <= grid.clientHeight + 2) {
+    grid.scrollTop = 0;
   }
 }
 
 function setAppHeight() {
   const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
-  const vw = Math.round(window.innerWidth);
   document.documentElement.style.setProperty("--app-height", `${vh}px`);
-
-  const active = document.activeElement;
-  const keyboardLikelyOpen = Boolean(active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT"));
-  if (!stableHeight || vw !== stableWidth || (!keyboardLikelyOpen && vh >= stableHeight) || (!keyboardLikelyOpen && Math.abs(vh - stableHeight) < 120)) {
-    stableHeight = Math.max(vh, Math.round(window.innerHeight));
-    stableWidth = vw;
-    document.documentElement.style.setProperty("--stable-height", `${stableHeight}px`);
-  }
-  syncKeyboardScroll();
+  if (window.scrollY !== 0) window.scrollTo(0, 0);
+  syncWorkspaceScroll();
 }
 
 // Unlimited MS Word-style Undo / Redo history manager
@@ -1039,10 +1022,10 @@ document.addEventListener("DOMContentLoaded", () => {
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));
   ["legacy_text", "unicode_text"].forEach(id => {
     $(id).addEventListener("focus", () => {
-      syncKeyboardScroll();
-      setTimeout(syncKeyboardScroll, 60);
+      syncWorkspaceScroll();
+      setTimeout(syncWorkspaceScroll, 80);
     });
-    $(id).addEventListener("blur", () => setTimeout(syncKeyboardScroll, 60));
+    $(id).addEventListener("blur", () => setTimeout(setAppHeight, 80));
   });
 
   if (window.visualViewport) {

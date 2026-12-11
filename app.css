@@ -75,19 +75,25 @@ html[data-theme="dark"] {
 
 html {
   background: var(--header-bg);
+  height: 100%;
+  overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   background: var(--bg);
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
-  height: var(--stable-height, 100svh);
-  min-height: var(--stable-height, 100svh);
+  height: var(--app-height, 100dvh);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
   overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
@@ -380,14 +386,17 @@ html[data-theme="dark"] button.quiet.copied:hover:not(:disabled) {
 }
 
 
-/* Rigid 50/50 split: stacked on mobile, side-by-side on desktop/tablet */
+/* Fixed 50/50 split: internal scroll with 195px card floor on mobile when keyboard opens */
 .workspace-grid {
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(195px, 1fr) minmax(195px, 1fr);
   gap: 10px;
   min-height: 0;
   height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 860px) {
@@ -395,6 +404,7 @@ html[data-theme="dark"] button.quiet.copied:hover:not(:disabled) {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr);
     gap: 14px;
+    overflow: hidden;
   }
 }
 
@@ -639,11 +649,14 @@ summary {
 /* Fullscreen editor */
 .editor-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
   z-index: 9000;
   background: var(--bg);
   display: none;
-  height: 100dvh;
+  overflow: hidden;
 }
 
 .editor-overlay.open {
