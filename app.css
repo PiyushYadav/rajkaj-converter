@@ -234,7 +234,7 @@ button.small:hover,
   font-size: 13px;
 }
 
-.danger {
+button.danger {
   color: var(--danger-text);
 }
 
