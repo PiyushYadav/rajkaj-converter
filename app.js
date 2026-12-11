@@ -669,14 +669,29 @@ function convertFromEditor() {
   flash("Converted");
 }
 
-async function copyValue(value) {
+function markButtonCopied(button) {
+  if (!button) return;
+  clearTimeout(button._copiedTimer);
+  if (!button.dataset.origLabel) {
+    button.dataset.origLabel = button.textContent;
+  }
+  button.textContent = "Copied ✓";
+  button.classList.add("copied");
+  button._copiedTimer = setTimeout(() => {
+    button.textContent = button.dataset.origLabel || "Copy";
+    button.classList.remove("copied");
+  }, 1500);
+}
+
+async function copyValue(value, triggerBtn) {
   if (!value) {
     flash("Nothing to copy");
     return;
   }
+  let ok = false;
   try {
     await navigator.clipboard.writeText(value);
-    flash("Copied");
+    ok = true;
   } catch {
     const temp = document.createElement("textarea");
     temp.value = value;
@@ -687,10 +702,14 @@ async function copyValue(value) {
     document.body.appendChild(temp);
     temp.select();
     temp.setSelectionRange(0, temp.value.length);
-    let ok = false;
     try { ok = document.execCommand("copy"); } catch (e) {}
     document.body.removeChild(temp);
-    flash(ok ? "Copied" : "Copy failed — select and copy manually");
+  }
+  if (ok) {
+    markButtonCopied(triggerBtn);
+    flash("Copied");
+  } else {
+    flash("Copy failed — select and copy manually");
   }
 }
 
@@ -907,7 +926,7 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => pasteIntoTextarea($(b.dataset.paste)))
   );
   document.querySelectorAll("[data-copy]").forEach(b =>
-    b.addEventListener("click", () => copyValue($(b.dataset.copy).value))
+    b.addEventListener("click", () => copyValue($(b.dataset.copy).value, b))
   );
   document.querySelectorAll("[data-expand]").forEach(b =>
     b.addEventListener("click", () => openEditor(b.dataset.expand))

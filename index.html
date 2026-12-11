@@ -46,24 +46,26 @@
 
 <main>
   <div class="command-bar" role="toolbar" aria-label="Workspace actions">
-    <div class="cmd-group segmented" role="group" aria-label="History">
-      <button type="button" id="undo" class="cmd-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-        <span class="cmd-label">Undo</span>
-      </button>
-      <button type="button" id="redo" class="cmd-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
-        <span class="cmd-label">Redo</span>
+    <div class="cmd-group">
+      <div class="segmented" role="group" aria-label="History">
+        <button type="button" id="undo" class="cmd-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          <span class="cmd-label">Undo</span>
+        </button>
+        <button type="button" id="redo" class="cmd-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          <span class="cmd-label">Redo</span>
+        </button>
+      </div>
+      <button type="button" id="recentBtn" class="cmd-btn ghost-cmd" title="Recent drafts" aria-label="Recent drafts">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span class="cmd-label">Recent</span>
       </button>
     </div>
 
     <div class="cmd-group cmd-right">
       <button type="button" id="autoConvert" class="cmd-btn toggle-btn" aria-pressed="true" title="Automatically convert while typing">Auto: On</button>
       <span class="cmd-sep" aria-hidden="true"></span>
-      <button type="button" id="recentBtn" class="cmd-btn ghost-cmd" title="Recent drafts" aria-label="Recent drafts">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-        <span class="cmd-label">Recent</span>
-      </button>
       <button type="button" id="clear" class="cmd-btn ghost-cmd danger" title="Clear both boxes">Clear All</button>
     </div>
   </div>

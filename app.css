@@ -369,6 +369,12 @@ button.danger:hover:not(:disabled) {
   color: var(--danger-text);
 }
 
+button.quiet.copied {
+  color: var(--status-text);
+  background: var(--status-bg);
+}
+
+
 /* Rigid 50/50 split: stacked on mobile, side-by-side on desktop/tablet */
 .workspace-grid {
   display: grid;
