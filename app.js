@@ -166,6 +166,12 @@ function editorCount() {
 }
 
 let kbFocusBlurTimer = null;
+let maxViewportHeight = 0;
+let lastViewportWidth = 0;
+
+function isVirtualKeyboardOpen(vh) {
+  return maxViewportHeight > 0 && (maxViewportHeight - vh) > 100;
+}
 
 function setMobileFocusMode(fieldId) {
   clearTimeout(kbFocusBlurTimer);
@@ -186,16 +192,28 @@ function syncWorkspaceScroll() {
     setMobileFocusMode(null);
     return;
   }
+  const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
   const active = document.activeElement;
-  if (active && (active.id === "legacy_text" || active.id === "unicode_text")) {
+  const isMainField = Boolean(active && (active.id === "legacy_text" || active.id === "unicode_text"));
+
+  if (isMainField && isVirtualKeyboardOpen(vh)) {
     setMobileFocusMode(active.id);
-  } else if (!document.body.classList.contains("kb-focus-legacy") && !document.body.classList.contains("kb-focus-unicode")) {
-    document.body.scrollTop = 0;
+  } else {
+    const wasFocused = document.body.classList.contains("kb-focus-legacy") || document.body.classList.contains("kb-focus-unicode");
+    setMobileFocusMode(null);
+    if (wasFocused && isMainField && !isVirtualKeyboardOpen(vh)) {
+      active.blur();
+    }
   }
 }
 
 function setAppHeight() {
   const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vw = Math.round(window.innerWidth);
+  if (vw !== lastViewportWidth || vh > maxViewportHeight) {
+    maxViewportHeight = vh;
+    lastViewportWidth = vw;
+  }
   document.documentElement.style.setProperty("--app-height", `${vh}px`);
   if (window.scrollY !== 0) window.scrollTo(0, 0);
   syncWorkspaceScroll();
@@ -1030,20 +1048,12 @@ document.addEventListener("DOMContentLoaded", () => {
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));
   ["legacy_text", "unicode_text"].forEach(id => {
     $(id).addEventListener("focus", () => {
-      setMobileFocusMode(id);
-      setTimeout(setAppHeight, 80);
+      setAppHeight();
+      setTimeout(setAppHeight, 120);
     });
     $(id).addEventListener("blur", () => {
       clearTimeout(kbFocusBlurTimer);
-      kbFocusBlurTimer = setTimeout(() => {
-        const cur = document.activeElement;
-        if (cur && (cur.id === "legacy_text" || cur.id === "unicode_text")) {
-          setMobileFocusMode(cur.id);
-        } else {
-          setMobileFocusMode(null);
-          setAppHeight();
-        }
-      }, 180);
+      kbFocusBlurTimer = setTimeout(setAppHeight, 140);
     });
   });
 
