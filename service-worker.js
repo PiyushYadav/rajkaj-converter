@@ -1,4 +1,4 @@
-const CACHE = "rajyakaryahindi-v1";
+const CACHE = "rajyakaryahindi-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,8 @@ const ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
-  "./DevLys010.woff2"
+  "./DevLys010.woff2",
+  "./DevLys010.ttf"
 ];
 
 self.addEventListener("install", event => {

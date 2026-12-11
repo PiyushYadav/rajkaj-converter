@@ -1,6 +1,7 @@
 @font-face {
   font-family: "DevLys 010";
-  src: url("DevLys010.woff2") format("woff2");
+  src: url("DevLys010.woff2") format("woff2"),
+       url("DevLys010.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
   font-display: block;
