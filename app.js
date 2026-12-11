@@ -183,7 +183,7 @@ function syncKeyboardScroll() {
       if (card) {
         const rect = card.getBoundingClientRect();
         const targetY = window.scrollY + rect.top - 8;
-        window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+        window.scrollTo(0, Math.max(0, targetY));
       }
     }
   } else if (document.documentElement.style.paddingBottom) {
@@ -1036,8 +1036,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));
   ["legacy_text", "unicode_text"].forEach(id => {
-    $(id).addEventListener("focus", () => setTimeout(syncKeyboardScroll, 220));
-    $(id).addEventListener("blur", () => setTimeout(syncKeyboardScroll, 150));
+    $(id).addEventListener("focus", () => {
+      syncKeyboardScroll();
+      setTimeout(syncKeyboardScroll, 60);
+    });
+    $(id).addEventListener("blur", () => setTimeout(syncKeyboardScroll, 60));
   });
 
   if (window.visualViewport) {
