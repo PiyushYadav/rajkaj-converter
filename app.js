@@ -166,23 +166,32 @@ function editorCount() {
   $("editorCount").textContent = `Words: ${words} | Characters: ${text.length}`;
 }
 
+let kbFocusBlurTimer = null;
+
+function setMobileFocusMode(fieldId) {
+  clearTimeout(kbFocusBlurTimer);
+  const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
+  const isMobile = window.innerWidth < 860;
+  document.body.classList.toggle("kb-focus-legacy", !editorOpen && isMobile && fieldId === "legacy_text");
+  document.body.classList.toggle("kb-focus-unicode", !editorOpen && isMobile && fieldId === "unicode_text");
+  document.body.scrollTop = 0;
+  if (window.scrollY !== 0) window.scrollTo(0, 0);
+}
+
 function syncWorkspaceScroll() {
   if (window.scrollY !== 0 || window.scrollX !== 0) {
     window.scrollTo(0, 0);
   }
   const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
-  if (editorOpen) return;
-
-  const body = document.body;
+  if (editorOpen || window.innerWidth >= 860) {
+    setMobileFocusMode(null);
+    return;
+  }
   const active = document.activeElement;
-  if (active && (active.id === "legacy_text" || active.id === "unicode_text") && body.scrollHeight > body.clientHeight + 2) {
-    const card = active.closest(".card");
-    if (card) {
-      const cardTop = card.getBoundingClientRect().top + body.scrollTop - 8;
-      body.scrollTop = Math.max(0, cardTop);
-    }
-  } else if (body.scrollHeight <= body.clientHeight + 2) {
-    body.scrollTop = 0;
+  if (active && (active.id === "legacy_text" || active.id === "unicode_text")) {
+    setMobileFocusMode(active.id);
+  } else if (!document.body.classList.contains("kb-focus-legacy") && !document.body.classList.contains("kb-focus-unicode")) {
+    document.body.scrollTop = 0;
   }
 }
 
@@ -1023,10 +1032,21 @@ document.addEventListener("DOMContentLoaded", () => {
   ["legacy_text", "unicode_text", "fullEditor"].forEach(id => enableTabAsSpaces($(id)));
   ["legacy_text", "unicode_text"].forEach(id => {
     $(id).addEventListener("focus", () => {
-      syncWorkspaceScroll();
-      setTimeout(syncWorkspaceScroll, 80);
+      setMobileFocusMode(id);
+      setTimeout(setAppHeight, 80);
     });
-    $(id).addEventListener("blur", () => setTimeout(setAppHeight, 80));
+    $(id).addEventListener("blur", () => {
+      clearTimeout(kbFocusBlurTimer);
+      kbFocusBlurTimer = setTimeout(() => {
+        const cur = document.activeElement;
+        if (cur && (cur.id === "legacy_text" || cur.id === "unicode_text")) {
+          setMobileFocusMode(cur.id);
+        } else {
+          setMobileFocusMode(null);
+          setAppHeight();
+        }
+      }, 180);
+    });
   });
 
   if (window.visualViewport) {

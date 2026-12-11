@@ -1072,3 +1072,55 @@ html[data-theme="dark"] .size-control button.active {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+
+/* Mobile focused-typing mode: active card fills 100% of space above keyboard with Undo/Redo bar visible */
+@media (max-width: 859px) {
+  body.kb-focus-legacy,
+  body.kb-focus-unicode {
+    overflow: hidden;
+  }
+
+  body.kb-focus-legacy .app-header,
+  body.kb-focus-unicode .app-header,
+  body.kb-focus-legacy .status-bar,
+  body.kb-focus-unicode .status-bar {
+    display: none;
+  }
+
+  body.kb-focus-legacy main,
+  body.kb-focus-unicode main {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    padding: 6px 8px 6px;
+  }
+
+  body.kb-focus-legacy .command-bar,
+  body.kb-focus-unicode .command-bar {
+    flex-shrink: 0;
+    margin-bottom: 6px;
+  }
+
+  body.kb-focus-legacy .workspace-grid,
+  body.kb-focus-unicode .workspace-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+  }
+
+  body.kb-focus-legacy .workspace-grid > .card:nth-child(2),
+  body.kb-focus-unicode .workspace-grid > .card:nth-child(1) {
+    display: none;
+  }
+
+  body.kb-focus-legacy .workspace-grid > .card:nth-child(1),
+  body.kb-focus-unicode .workspace-grid > .card:nth-child(2) {
+    height: 100%;
+    min-height: 0;
+  }
+}
