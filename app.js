@@ -166,9 +166,22 @@ function editorCount() {
   $("editorCount").textContent = `Words: ${words} | Characters: ${text.length}`;
 }
 
+let stableHeight = 0;
+let stableWidth = 0;
+
 function setAppHeight() {
-  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
+  const vh = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vw = Math.round(window.innerWidth);
+  document.documentElement.style.setProperty("--app-height", `${vh}px`);
+
+  const active = document.activeElement;
+  const keyboardLikelyOpen = Boolean(active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT"));
+  // Update stable height on first load, orientation/width change, or when keyboard is closed / height grows
+  if (!stableHeight || vw !== stableWidth || (!keyboardLikelyOpen && vh >= stableHeight) || (!keyboardLikelyOpen && Math.abs(vh - stableHeight) < 120)) {
+    stableHeight = Math.max(vh, Math.round(window.innerHeight));
+    stableWidth = vw;
+    document.documentElement.style.setProperty("--stable-height", `${stableHeight}px`);
+  }
 }
 
 // Unlimited MS Word-style Undo / Redo history manager
