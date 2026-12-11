@@ -108,8 +108,11 @@ async function checkPassword() {
 }
 
 function updateCount() {
-  const n = $("legacy_text").value.length + $("unicode_text").value.length;
-  $("lblcount1").textContent = "Total Characters: " + n;
+  const l = $("legacy_text").value.length;
+  const u = $("unicode_text").value.length;
+  $("lblcount1").textContent = "Total Characters: " + (l + u);
+  if ($("legacyCount")) $("legacyCount").textContent = l + (l === 1 ? " char" : " chars");
+  if ($("unicodeCount")) $("unicodeCount").textContent = u + (u === 1 ? " char" : " chars");
 }
 
 function saveDraft() {
@@ -790,10 +793,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("undo").addEventListener("click", performUndo);
   $("redo").addEventListener("click", performRedo);
-  $("share").addEventListener("click", () => {
-    const text = $("unicode_text").value.trim() || $("legacy_text").value.trim();
-    shareText(text);
-  });
 
   document.querySelectorAll("[data-clear]").forEach(b =>
     b.addEventListener("click", () => clearTextarea($(b.dataset.clear)))
