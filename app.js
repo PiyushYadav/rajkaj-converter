@@ -21,7 +21,7 @@ let editorSnapshotBeforeOpen = null;
 let flashTimer = null;
 let autoConvertTimer = null;
 let draftSaveTimer = null;
-let autoConvertEnabled = false;
+let autoConvertEnabled = true;
 let isAutoConverting = false;
 let isProgrammaticEdit = false;
 
@@ -697,9 +697,10 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   try {
-    applyAutoConvert(localStorage.getItem(AUTOCONVERT_KEY) === "1", false);
+    const savedAuto = localStorage.getItem(AUTOCONVERT_KEY);
+    applyAutoConvert(savedAuto === null ? true : savedAuto === "1", false);
   } catch (e) {
-    applyAutoConvert(false, false);
+    applyAutoConvert(true, false);
   }
   $("autoConvert").addEventListener("click", () => {
     applyAutoConvert(!autoConvertEnabled);
