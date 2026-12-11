@@ -181,6 +181,8 @@ textarea::placeholder {
 #legacy_text,
 .legacy-font {
   font-family: "DevLys 010", sans-serif !important;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1;
 }
 
 button {
