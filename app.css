@@ -86,7 +86,8 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
-  height: var(--app-height, 100dvh);
+  height: 100%;
+  height: 100svh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
