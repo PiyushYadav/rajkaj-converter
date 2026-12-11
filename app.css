@@ -91,13 +91,21 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   height: var(--app-height, 100dvh);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: hidden;
-  overscroll-behavior: none;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   user-select: none;
   -webkit-user-select: none;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 860px) {
+  body {
+    overflow: hidden;
+  }
 }
 
 body.editor-open {
@@ -191,17 +199,23 @@ body.editor-open {
   line-height: 1;
 }
 
-/* Rigid full-height app workspace */
+/* Full-height app workspace (scrolls with header on mobile when keyboard opens, rigid on desktop) */
 main {
   width: 100%;
   max-width: 1280px;
-  height: 100%;
-  min-height: 0;
+  flex: 1 0 auto;
   margin: 0 auto;
   padding: 10px 16px max(10px, env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 860px) {
+  main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
 }
 
 /* Ultra-slim single-row command bar */
@@ -386,17 +400,14 @@ html[data-theme="dark"] button.quiet.copied:hover:not(:disabled) {
 }
 
 
-/* Fixed 50/50 split: internal scroll with 195px card floor on mobile when keyboard opens */
+/* 50/50 split: generous 270px card floor on mobile (header scrolls away when keyboard opens), rigid side-by-side on desktop */
 .workspace-grid {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: minmax(195px, 1fr) minmax(195px, 1fr);
+  grid-template-rows: minmax(270px, 1fr) minmax(270px, 1fr);
   gap: 10px;
   min-height: 0;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 860px) {
@@ -404,6 +415,7 @@ html[data-theme="dark"] button.quiet.copied:hover:not(:disabled) {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: minmax(0, 1fr);
     gap: 14px;
+    height: 100%;
     overflow: hidden;
   }
 }

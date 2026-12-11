@@ -170,18 +170,19 @@ function syncWorkspaceScroll() {
   if (window.scrollY !== 0 || window.scrollX !== 0) {
     window.scrollTo(0, 0);
   }
-  const grid = document.querySelector(".workspace-grid");
-  if (!grid) return;
   const editorOpen = $("editorOverlay") && $("editorOverlay").classList.contains("open");
   if (editorOpen) return;
 
+  const body = document.body;
   const active = document.activeElement;
-  if (active && active.id === "unicode_text" && grid.scrollHeight > grid.clientHeight + 2) {
-    grid.scrollTop = grid.scrollHeight;
-  } else if (active && active.id === "legacy_text") {
-    grid.scrollTop = 0;
-  } else if (grid.scrollHeight <= grid.clientHeight + 2) {
-    grid.scrollTop = 0;
+  if (active && (active.id === "legacy_text" || active.id === "unicode_text") && body.scrollHeight > body.clientHeight + 2) {
+    const card = active.closest(".card");
+    if (card) {
+      const cardTop = card.getBoundingClientRect().top + body.scrollTop - 8;
+      body.scrollTop = Math.max(0, cardTop);
+    }
+  } else if (body.scrollHeight <= body.clientHeight + 2) {
+    body.scrollTop = 0;
   }
 }
 
