@@ -369,9 +369,16 @@ button.danger:hover:not(:disabled) {
   color: var(--danger-text);
 }
 
-button.quiet.copied {
-  color: var(--status-text);
-  background: var(--status-bg);
+button.quiet.copied,
+button.quiet.copied:hover:not(:disabled) {
+  background: #15803d;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] button.quiet.copied,
+html[data-theme="dark"] button.quiet.copied:hover:not(:disabled) {
+  background: #16a34a;
+  color: #ffffff;
 }
 
 
