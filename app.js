@@ -3,6 +3,7 @@ const HASH = "9127529f972a9351ebc9d873c150c6644a9baf588f79ec99515b80f9d36be33a";
 const AUTH_KEY = "rajyakaryahindi_auth";
 const THEME_KEY = "rajyakaryahindi-theme";
 const AUTOCONVERT_KEY = "rajyakaryahindi-autoconvert";
+const DRAFT_KEY = "rajyakaryahindi-draft";
 const MAX_UNDO = 25;
 
 let activeField = null;
@@ -10,6 +11,7 @@ let lastFocusedBeforeEditor = null;
 let editorSnapshotBeforeOpen = null;
 let flashTimer = null;
 let autoConvertTimer = null;
+let draftSaveTimer = null;
 let autoConvertEnabled = false;
 let isAutoConverting = false;
 
@@ -103,6 +105,39 @@ function updateCount() {
   $("lblcount1").textContent = "Total Characters: " + n;
 }
 
+function saveDraft() {
+  clearTimeout(draftSaveTimer);
+  try {
+    const legacy = $("legacy_text").value;
+    const unicode = $("unicode_text").value;
+    if (!legacy && !unicode) {
+      localStorage.removeItem(DRAFT_KEY);
+    } else {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ legacy, unicode }));
+    }
+  } catch (e) {}
+}
+
+function scheduleSaveDraft() {
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(saveDraft, 300);
+}
+
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data && typeof data === "object") {
+      if (typeof data.legacy === "string") $("legacy_text").value = data.legacy;
+      if (typeof data.unicode === "string") $("unicode_text").value = data.unicode;
+      return Boolean($("legacy_text").value || $("unicode_text").value);
+    }
+  } catch (e) {}
+  return false;
+}
+
+
 function flash(s) {
   $("status").textContent = s;
   $("editorStatus").textContent = s;
@@ -148,6 +183,7 @@ function performUndo() {
   $("legacy_text").value = snap.legacy;
   $("unicode_text").value = snap.unicode;
   updateCount();
+  saveDraft();
   updateUndoButtons();
   flash("Undone");
 }
@@ -203,6 +239,7 @@ function scheduleAutoConvert(sourceId, immediate = false) {
         Convert_to_Kritidev_010();
       }
       updateCount();
+      saveDraft();
     } finally {
       isAutoConverting = false;
     }
@@ -300,6 +337,7 @@ function saveAndCloseEditor() {
       scheduleAutoConvert(activeField, true);
     }
     updateCount();
+    saveDraft();
   }
   hideEditorOverlay();
 }
@@ -463,10 +501,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("legacy_text").addEventListener("input", () => {
     updateCount();
+    scheduleSaveDraft();
     scheduleAutoConvert("legacy_text");
   });
   $("unicode_text").addEventListener("input", () => {
     updateCount();
+    scheduleSaveDraft();
     scheduleAutoConvert("unicode_text");
   });
   $("fullEditor").addEventListener("input", editorCount);
@@ -475,12 +515,14 @@ document.addEventListener("DOMContentLoaded", () => {
     pushUndoSnapshot();
     convert_to_unicode();
     updateCount();
+    saveDraft();
     flash("Converted to Unicode");
   });
   $("toLegacy").addEventListener("click", () => {
     pushUndoSnapshot();
     Convert_to_Kritidev_010();
     updateCount();
+    saveDraft();
     flash("Converted to DevLys 010");
   });
   $("clear").addEventListener("click", () => {
@@ -489,6 +531,7 @@ document.addEventListener("DOMContentLoaded", () => {
       $("legacy_text").value = "";
       $("unicode_text").value = "";
       updateCount();
+      saveDraft();
       flash("Cleared — tap Undo to restore");
     }
   });
@@ -499,6 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("legacy_text").value = $("unicode_text").value;
     $("unicode_text").value = a;
     updateCount();
+    saveDraft();
     flash("Swapped");
   });
   $("undo").addEventListener("click", performUndo);
@@ -546,9 +590,12 @@ document.addEventListener("DOMContentLoaded", () => {
     visualViewport.addEventListener("scroll", setAppHeight);
   }
   window.addEventListener("resize", setAppHeight);
+  const restored = restoreDraft();
+  window.addEventListener("pagehide", saveDraft);
   setAppHeight();
   updateCount();
   updateUndoButtons();
+  if (restored && unlocked) flash("Draft restored");
 });
 
 if ("serviceWorker" in navigator) {

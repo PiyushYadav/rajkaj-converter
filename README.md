@@ -25,6 +25,7 @@ An offline-first Progressive Web App (PWA) for bidirectional conversion between 
 
 - **Bidirectional Conversion**: Convert between **DevLys 010** and **Unicode / Mangal** with nukta, reph (`र्`), and chhotee ee (`ि`) matra handling.
 - **Auto-Convert Mode**: Toggle **Auto: On/Off** in the toolbar to convert automatically as you type or paste.
+- **Auto-Save Draft**: Automatically saves your current DevLys and Unicode text locally and restores it if you refresh or reopen the app.
 - **Instant Undo**: Multi-step **Undo** in both the main view and fullscreen editor restores cleared, pasted, swapped, or converted text in one tap without confirmation popups.
 - **One-Tap Share**: Share converted Hindi text directly via your device's native share sheet (or download as a `.txt` file on desktop browsers).
 - **100% Offline PWA**: Bundled `DevLys010` web fonts (`.woff2` + `.ttf` fallback) and a cache-first service worker let the app launch and render DevLys Hindi text without internet access or system-installed fonts.
