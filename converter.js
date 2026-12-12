@@ -1,374 +1,335 @@
 const DEVANAGARI_CONSONANT_RE = /[\u0915-\u0939\u0958-\u095F]/;
+const LEGACY_REPH_MATRAS = "अआइईउऊएऐओऔऑािीुूृेैोौॉंःँॅ़";
+const UNICODE_REPH_MATRAS = "ािीुूृेैोौॉंःँॅ़";
+const MAX_CHUNK_SIZE = 6000;
+
+const LEGACY_TO_UNICODE = [
+    ["ñ", "॰"], ["sas", "sa"], ["aa", "a"], [")Z", "र्द्ध"], ["ZZ", "Z"],
+    ["‘", "'"], ["’", "'"], ["“", "\""], ["”", "\""],
+
+    ["å", "०"], ["ƒ", "१"], ["„", "२"], ["…", "३"], ["†", "४"],
+    ["‡", "५"], ["ˆ", "६"], ["‰", "७"], ["Š", "८"], ["‹", "९"],
+
+    // Nukta rakar & half/full nukta forms (must precede base consonants & "+")
+    ["Ý+", "फ़्र"], ["Ø+", "क़्र"], ["xz+", "ग़्र"],
+    ["¶+", "फ़्"], ["D+k", "क़"], ["D+", "क़्"], ["d+", "क़"],
+    ["[+k", "ख़"], ["[+", "ख़्"], ["X+k", "ग़"], ["X+", "ग़्"], ["x+", "ग़"],
+    ["T+k", "ज़"], ["T+", "ज़्"], ["t+", "ज़"], ["M+", "ड़"], ["<+", "ढ़"],
+    ["Q+", "फ़"], ["¸+", "य़्"], [";+", "य़"], ["j+", "ऱ"], ["U+", "ऩ्"], ["u+", "ऩ"],
+
+    ["Ùk", "त्त"], ["Ù", "त्त्"], ["ä", "क्त"], ["–", "दृ"], ["—", "कृ"],
+    ["é", "न्न"], ["™", "न्न्"], ["=kk", "=k"], ["f=k", "f="],
+
+    ["à", "ह्न"], ["á", "ह्य"], ["â", "हृ"], ["ã", "ह्म"], ["ºz", "ह्र"], ["º", "ह्"],
+    ["í", "द्द"], ["{k", "क्ष"], ["{", "क्ष्"], ["=", "त्र"], ["«", "त्र्"],
+    ["Nî", "छ्य"], ["Vî", "ट्य"], ["Bî", "ठ्य"], ["Mî", "ड्य"], ["<î", "ढ्य"],
+    ["|", "द्य"], ["K", "ज्ञ"], ["}", "द्व"],
+    ["J", "श्र"], ["Vª", "ट्र"], ["Mª", "ड्र"], ["<ªª", "ढ्र"], ["<ª", "ढ्र"], ["Nª", "छ्र"],
+    ["Ø", "क्र"], ["Ý", "फ्र"], ["nzZ", "र्द्र"], ["æ", "द्र"], ["ç", "प्र"], ["Á", "प्र"],
+    ["xz", "ग्र"], ["#", "रु"], [":", "रू"],
+
+    ["v‚", "ऑ"], ["vks", "ओ"], ["vkS", "औ"], ["vk", "आ"], ["v", "अ"],
+    ["b±", "ईं"], ["Ã", "ई"], ["bZ", "ई"], ["b", "इ"], ["m", "उ"], ["Å", "ऊ"],
+    [",s", "ऐ"], [",", "ए"], ["_", "ऋ"],
+
+    ["ô", "क्क"], ["d", "क"], ["Dk", "क"], ["D", "क्"], ["[k", "ख"], ["[", "ख्"],
+    ["x", "ग"], ["Xk", "ग"], ["X", "ग्"], ["Ä", "घ"], ["?k", "घ"], ["?", "घ्"], ["³", "ङ"],
+    ["p", "च"], ["Pk", "च"], ["P", "च्"], ["N", "छ"], ["t", "ज"], ["Tk", "ज"], ["T", "ज्"],
+    [">", "झ"], ["÷", "झ्"], ["¥", "ञ"],
+
+    ["ê", "ट्ट"], ["ë", "ट्ठ"], ["V", "ट"], ["B", "ठ"], ["ì", "ड्ड"], ["ï", "ड्ढ"],
+    ["M", "ड"], ["<", "ढ"], [".k", "ण"], [".", "ण्"],
+    ["r", "त"], ["Rk", "त"], ["R", "त्"], ["Fk", "थ"], ["F", "थ्"], [")", "द्ध"],
+    ["n", "द"], ["/k", "ध"], ["èk", "ध"], ["/", "ध्"], ["Ë", "ध्"], ["è", "ध्"],
+    ["u", "न"], ["Uk", "न"], ["U", "न्"],
+
+    ["i", "प"], ["Ik", "प"], ["I", "प्"], ["Q", "फ"], ["¶", "फ्"],
+    ["c", "ब"], ["Ck", "ब"], ["C", "ब्"], ["Hk", "भ"], ["H", "भ्"],
+    ["e", "म"], ["Ek", "म"], ["E", "म्"],
+    [";", "य"], ["¸", "य्"], ["j", "र"], ["y", "ल"], ["Yk", "ल"], ["Y", "ल्"], ["G", "ळ"],
+    ["o", "व"], ["Ok", "व"], ["O", "व्"],
+    ["'k", "श"], ["'", "श्"], ["\"k", "ष"], ["\"", "ष्"], ["l", "स"], ["Lk", "स"], ["L", "स्"], ["g", "ह"],
+
+    ["È", "ीं"], ["z", "्र"],
+    ["Ì", "द्द"], ["Í", "ट्ट"], ["Î", "ट्ठ"], ["Ï", "ड्ड"], ["Ñ", "कृ"], ["Ò", "भ"],
+    ["Ó", "्य"], ["Ô", "ड्ढ"], ["Ö", "झ्"], ["Û", "×"], ["Ük", "श"], ["Ü", "श्"],
+
+    ["‚", "ॉ"], ["ks", "ो"], ["kS", "ौ"], ["k", "ा"], ["h", "ी"], ["q", "ु"], ["w", "ू"],
+    ["`", "ृ"], ["s", "े"], ["S", "ै"],
+    ["a", "ं"], ["¡", "ँ"], ["%", "ः"], ["W", "ॅ"], ["•", "ऽ"], ["·", "ऽ"], ["∙", "ऽ"],
+    ["~j", "्र"], ["~ ", "् "], ["~", "्"], ["\\", "?"], ["+", "़"], [" ः", ":"],
+    ["^", "‘"], ["*", "’"], ["Þ", "“"], ["ß", "”"], ["(", ";"], ["¼", "("], ["½", ")"],
+    ["¿", "{"], ["À", "}"], ["¾", "="], ["A", "।"], ["-", "."], ["&", "-"],
+    ["Œ", "॰"], ["]", ","], ["@", "/"]
+];
+
+const UNICODE_TO_LEGACY = [
+    ["‘", "^"], ["’", "*"], ["“", "Þ"], ["”", "ß"],
+    ["(", "¼"], [")", "½"], ["{", "¿"], ["}", "À"], ["=", "¾"], ["।", "A"],
+    ["?", "\\"], ["-", "&"], ["µ", "&"], ["॰", "Œ"], [",", "]"], [".", "-"],
+    ["/", "@"], [":", " %"], [";", "("], ["् ", "~ "],
+    ["०", "å"], ["१", "ƒ"], ["२", "„"], ["३", "…"], ["४", "†"],
+    ["५", "‡"], ["६", "ˆ"], ["७", "‰"], ["८", "Š"], ["९", "‹"], ["×", "Û"],
+
+    // Nukta rakar & special conjuncts (must precede "्र" and individual consonants)
+    ["फ़्र", "Ý+"], ["क़्र", "Ø+"], ["ग़्र", "xz+"],
+    ["त्त्", "Ù"], ["त्त", "Ùk"], ["क्त", "ä"], ["दृ", "–"], ["कृ", "—"],
+
+    ["ह्न", "à"], ["ह्य", "á"], ["हृ", "â"], ["ह्म", "ã"], ["ह्र", "ºz"], ["ह्", "º"],
+    ["द्द", "í"], ["क्ष्", "{"], ["क्ष", "{k"], ["त्र्", "«"], ["त्र", "="], ["ज्ञ", "K"],
+    ["छ्य", "Nî"], ["ट्य", "Vî"], ["ठ्य", "Bî"], ["ड्य", "Mî"], ["ढ्य", "<î"],
+    ["द्य", "|"], ["द्व", "}"],
+    ["श्र", "J"], ["ट्र", "Vª"], ["ड्र", "Mª"], ["ढ्र", "<ª"], ["छ्र", "Nª"],
+    ["क्र", "Ø"], ["फ्र", "Ý"], ["द्र", "æ"], ["प्र", "ç"], ["ग्र", "xz"], ["रु", "#"], ["रू", ":"],
+    ["्र", "z"],
+
+    // Nukta half & full forms (after "्र" so ज़्र/ख़्र keep rakar; half before full)
+    ["फ़्", "¶+"], ["फ़", "Q+"], ["क़्", "D+"], ["क़", "d+"],
+    ["ख़्", "[+"], ["ख़", "[+k"], ["ग़्", "X+"], ["ग़", "x+"],
+    ["ज़्", "T+"], ["ज़", "t+"], ["ड़", "M+"], ["ढ़", "<+"],
+    ["य़्", "¸+"], ["य़", ";+"], ["ऱ", "j+"], ["ऩ्", "U+"], ["ऩ", "u+"],
+
+    ["ओ", "vks"], ["औ", "vkS"], ["आ", "vk"], ["अ", "v"],
+    ["ई", "bZ"], ["इ", "b"], ["उ", "m"], ["ऊ", "Å"], ["ऐ", ",s"], ["ए", ","], ["ऋ", "_"],
+
+    ["क्क", "ô"], ["क्", "D"], ["क", "d"], ["ख्", "["], ["ख", "[k"],
+    ["ग्", "X"], ["ग", "x"], ["घ्", "?"], ["घ", "?k"], ["ङ", "³"],
+    ["च्", "P"], ["च", "p"], ["छ", "N"], ["ज्", "T"], ["ज", "t"], ["झ्", "÷"], ["झ", ">"], ["ञ", "¥"],
+
+    ["ट्ट", "ê"], ["ट्ठ", "ë"], ["ट", "V"], ["ठ", "B"], ["ड्ड", "ì"], ["ड्ढ", "ï"],
+    ["ड", "M"], ["ढ", "<"], ["ण्", "."], ["ण", ".k"],
+    ["त्", "R"], ["त", "r"], ["थ्", "F"], ["थ", "Fk"], ["द्ध", ")"],
+    ["द", "n"], ["ध्", "/"], ["ध", "/k"], ["न्", "U"], ["न", "u"],
+
+    ["प्", "I"], ["प", "i"], ["फ्", "¶"], ["फ", "Q"],
+    ["ब्", "C"], ["ब", "c"], ["भ्", "H"], ["भ", "Hk"], ["म्", "E"], ["म", "e"],
+    ["य्", "¸"], ["य", ";"], ["र", "j"], ["ल्", "Y"], ["ल", "y"], ["ळ", "G"],
+    ["व्", "O"], ["व", "o"],
+    ["श्", "'"], ["श", "'k"], ["ष्", "\""], ["ष", "\"k"], ["स्", "L"], ["स", "l"], ["ह", "g"],
+
+    ["ऑ", "v‚"], ["ॉ", "‚"], ["ो", "ks"], ["ौ", "kS"], ["ा", "k"], ["ी", "h"],
+    ["ु", "q"], ["ू", "w"], ["ृ", "`"], ["े", "s"], ["ै", "S"],
+    ["ं", "a"], ["ँ", "¡"], ["ः", "%"], ["ॅ", "W"], ["ऽ", "·"], ["़", "+"], ["्", "~"]
+];
+
+const NUKTA_PRECOMPOSE = [
+    ["क़", "क़"], ["ख़", "ख़"], ["ग़", "ग़"], ["ज़", "ज़"], ["ड़", "ड़"],
+    ["ढ़", "ढ़"], ["ऩ", "ऩ"], ["फ़", "फ़"], ["य़", "य़"], ["ऱ", "ऱ"]
+];
+
+function convertInChunks(input, convertChunk) {
+    if (!input) return "";
+    const len = input.length;
+    let out = "";
+    let start = 0;
+
+    while (start < len) {
+        let end = Math.min(start + MAX_CHUNK_SIZE, len);
+        if (end < len) {
+            const limit = end;
+            while (end > start && !/\s/.test(input.charAt(end))) {
+                end--;
+            }
+            if (end === start) {
+                end = limit;
+            }
+        }
+        out += convertChunk(input.slice(start, end));
+        start = end;
+    }
+    return out;
+}
+
+function convertLegacyChunk(text) {
+    if (!text) return "";
+
+    for (let i = 0; i < LEGACY_TO_UNICODE.length; i++) {
+        text = text.replaceAll(LEGACY_TO_UNICODE[i][0], LEGACY_TO_UNICODE[i][1]);
+    }
+
+    text = text.replaceAll("आॅ", "ऑ");
+    text = text.replaceAll("ाॅ", "ॉ");
+    text = text.replace(/±/g, "Zं");
+    text = text.replace(/Æ/g, "र्f");
+
+    // Move "f" one position forward as "ि"
+    let posI = text.indexOf("f");
+    while (posI !== -1) {
+        const nextChar = text.charAt(posI + 1);
+        text = text.slice(0, posI) + nextChar + "ि" + text.slice(posI + 1 + nextChar.length);
+        posI = text.indexOf("f", posI + 1);
+    }
+
+    // Special glyphs Ç ("fa" -> "िं") and É ("र्fa" -> "र्...िं")
+    text = text.replace(/Ç/g, "fa");
+    text = text.replace(/É/g, "र्fa");
+
+    let posFa = text.indexOf("fa");
+    while (posFa !== -1) {
+        const nextChar = text.charAt(posFa + 2);
+        text = text.slice(0, posFa) + nextChar + "िं" + text.slice(posFa + 2 + nextChar.length);
+        posFa = text.indexOf("fa", posFa + 2);
+    }
+
+    text = text.replace(/Ê/g, "ीZ");
+
+    // Keep nukta on the base consonant before "ि" / "िं"
+    text = text.replace(/(िं?)़/g, "़$1");
+
+    // Move "ि" / "िं" past half-letter conjuncts (e.g. "प्रिंट", "निष्क्रिय", "मूर्च्छित")
+    let prev;
+    do {
+        prev = text;
+        text = text.replace(/(िं?)्([\u0915-\u0939\u0958-\u095F])/g, "्$2$1");
+    } while (text !== prev);
+
+    // Fix matra typed before rakar (e.g. पे्रषित -> प्रेषित, टे्रन -> ट्रेन)
+    text = text.replace(/([ािीुूृेैोौॉ])्र/g, "्र$1");
+
+    // Move reph "Z" to "र्" before its base consonant/conjunct
+    let posR = text.indexOf("Z");
+    while (posR !== -1) {
+        if (posR === 0) {
+            posR = text.indexOf("Z", 1);
+            continue;
+        }
+
+        let target = posR - 1;
+        let ch = text.charAt(target);
+
+        if (/\s/.test(ch)) {
+            posR = text.indexOf("Z", posR + 1);
+            continue;
+        }
+
+        while (target >= 0 && ch !== "" && LEGACY_REPH_MATRAS.includes(ch)) {
+            target--;
+            ch = target >= 0 ? text.charAt(target) : "";
+        }
+
+        while (
+            target >= 2 &&
+            text.charAt(target - 1) === "्" &&
+            DEVANAGARI_CONSONANT_RE.test(text.charAt(target - 2))
+        ) {
+            target -= 2;
+        }
+
+        if (target < 0) {
+            target = 0;
+        }
+
+        const syllable = text.slice(target, posR);
+        text = text.slice(0, target) + "र्" + syllable + text.slice(posR + 1);
+        posR = text.indexOf("Z", posR + 1);
+    }
+
+    if (typeof text.normalize === "function") {
+        text = text.normalize("NFC");
+    }
+
+    return text;
+}
+
+function convertUnicodeChunk(text) {
+    if (!text) return "";
+
+    // Clean stray joiners, PDF-decomposed vowels, and straight ASCII quotes
+    text = text.replace(/[\u200C\u200D]/g, "");
+    text = text
+        .replaceAll("अा", "आ")
+        .replaceAll("आॅ", "ऑ")
+        .replaceAll("ाॅ", "ॉ")
+        .replaceAll("अो", "ओ")
+        .replaceAll("अौ", "औ")
+        .replaceAll("एे", "ऐ");
+    text = text.replace(/(^|[\s(\[{])"/g, "$1“").replace(/"/g, "”");
+    text = text.replace(/(^|[\s(\[{])'/g, "$1‘").replace(/'/g, "’");
+
+    for (let i = 0; i < NUKTA_PRECOMPOSE.length; i++) {
+        text = text.replaceAll(NUKTA_PRECOMPOSE[i][0], NUKTA_PRECOMPOSE[i][1]);
+    }
+
+    // Move "ि" before its consonant / conjunct as "f"
+    let posF = text.indexOf("ि");
+    while (posF !== -1) {
+        if (posF === 0) {
+            text = "f" + text.slice(1);
+            posF = text.indexOf("ि", 1);
+            continue;
+        }
+
+        const leftChar = text.charAt(posF - 1);
+        text = text.slice(0, posF - 1) + "f" + leftChar + text.slice(posF + 1);
+        posF -= 1;
+
+        while (
+            posF >= 2 &&
+            text.charAt(posF - 1) === "्" &&
+            DEVANAGARI_CONSONANT_RE.test(text.charAt(posF - 2))
+        ) {
+            const prefix = text.slice(posF - 2, posF);
+            text = text.slice(0, posF - 2) + "f" + prefix + text.slice(posF + 1);
+            posF -= 2;
+        }
+
+        posF = text.indexOf("ि", posF + 1);
+    }
+
+    // Move "र्" (reph) after its following consonant/conjunct + matras as "Z"
+    let posHalfR = text.indexOf("र्");
+    while (posHalfR !== -1) {
+        let posZ = posHalfR + 2;
+
+        if (posZ >= text.length || !DEVANAGARI_CONSONANT_RE.test(text.charAt(posZ))) {
+            posHalfR = text.indexOf("र्", posHalfR + 2);
+            continue;
+        }
+
+        while (
+            posZ + 2 < text.length &&
+            text.charAt(posZ + 1) === "्" &&
+            DEVANAGARI_CONSONANT_RE.test(text.charAt(posZ + 2))
+        ) {
+            posZ += 2;
+        }
+
+        let nextChar = text.charAt(posZ + 1);
+        while (nextChar !== "" && UNICODE_REPH_MATRAS.includes(nextChar)) {
+            posZ++;
+            nextChar = text.charAt(posZ + 1);
+        }
+
+        const syllable = text.slice(posHalfR + 2, posZ + 1);
+        text = text.slice(0, posHalfR) + syllable + "Z" + text.slice(posZ + 1);
+        posHalfR = text.indexOf("र्", posZ);
+    }
+
+    for (let i = 0; i < UNICODE_TO_LEGACY.length; i++) {
+        text = text.replaceAll(UNICODE_TO_LEGACY[i][0], UNICODE_TO_LEGACY[i][1]);
+    }
+
+    return text;
+}
+
+function devlysToUnicode(text) {
+    return convertInChunks(text, convertLegacyChunk);
+}
+
+function unicodeToDevlys(text) {
+    return convertInChunks(text, convertUnicodeChunk);
+}
 
 function convert_to_unicode() {
-
-    var array_one = new Array(
-        "ñ", "Q+Z", "sas", "aa", ")Z", "ZZ", "‘", "’", "“", "”",
-
-        "å", "ƒ", "„", "…", "†", "‡", "ˆ", "‰", "Š", "‹",
-
-        "¶+", "d+", "[+k", "[+", "x+", "T+", "t+", "M+", "<+", "Q+", ";+", "j+", "u+",
-        "Ùk", "Ù", "ä", "–", "—", "é", "™", "=kk", "f=k",
-
-        "à", "á", "â", "ã", "ºz", "º", "í", "{k", "{", "=", "«",
-        "Nî", "Vî", "Bî", "Mî", "<î", "|", "K", "}",
-        "J", "Vª", "Mª", "<ªª", "<ª", "Nª", "Ø", "Ý", "nzZ", "æ", "ç", "Á", "xz", "#", ":",
-
-        "v‚", "vks", "vkS", "vk", "v", "b±", "Ã", "bZ", "b", "m", "Å", ",s", ",", "_",
-
-        "ô", "d", "Dk", "D", "[k", "[", "x", "Xk", "X", "Ä", "?k", "?", "³",
-        "p", "Pk", "P", "N", "t", "Tk", "T", ">", "÷", "¥",
-
-        "ê", "ë", "V", "B", "ì", "ï", "M", "<", ".k", ".",
-        "r", "Rk", "R", "Fk", "F", ")", "n", "/k", "èk", "/", "Ë", "è", "u", "Uk", "U",
-
-        "i", "Ik", "I", "Q", "¶", "c", "Ck", "C", "Hk", "H", "e", "Ek", "E",
-        ";", "¸", "j", "y", "Yk", "Y", "G", "o", "Ok", "O",
-        "'k", "'", "\"k", "\"", "l", "Lk", "L", "g",
-
-        "È", "z",
-        "Ì", "Í", "Î", "Ï", "Ñ", "Ò", "Ó", "Ô", "Ö", "Û", "Ük", "Ü",
-
-        "‚", "ks", "kS", "k", "h", "q", "w", "`", "s", "S",
-        "a", "¡", "%", "W", "•", "·", "∙", "~j", "~ ", "~", "\\", "+", " ः",
-        "^", "*", "Þ", "ß", "(", "¼", "½", "¿", "À", "¾", "A", "-", "&", "Œ", "]", "@"
+    document.getElementById("unicode_text").value = devlysToUnicode(
+        document.getElementById("legacy_text").value
     );
-
-    var array_two = new Array(
-        "॰", "QZ+", "sa", "a", "र्द्ध", "Z", "'", "'", "\"", "\"",
-
-        "०", "१", "२", "३", "४", "५", "६", "७", "८", "९",
-
-        "फ़्", "क़", "ख़", "ख़्", "ग़", "ज़्", "ज़", "ड़", "ढ़", "फ़", "य़", "ऱ", "ऩ",
-        "त्त", "त्त्", "क्त", "दृ", "कृ", "न्न", "न्न्", "=k", "f=",
-
-        "ह्न", "ह्य", "हृ", "ह्म", "ह्र", "ह्", "द्द", "क्ष", "क्ष्", "त्र", "त्र्",
-        "छ्य", "ट्य", "ठ्य", "ड्य", "ढ्य", "द्य", "ज्ञ", "द्व",
-        "श्र", "ट्र", "ड्र", "ढ्र", "ढ्र", "छ्र", "क्र", "फ्र", "र्द्र", "द्र", "प्र", "प्र", "ग्र", "रु", "रू",
-
-        "ऑ", "ओ", "औ", "आ", "अ", "ईं", "ई", "ई", "इ", "उ", "ऊ", "ऐ", "ए", "ऋ",
-
-        "क्क", "क", "क", "क्", "ख", "ख्", "ग", "ग", "ग्", "घ", "घ", "घ्", "ङ",
-        "च", "च", "च्", "छ", "ज", "ज", "ज्", "झ", "झ्", "ञ",
-
-        "ट्ट", "ट्ठ", "ट", "ठ", "ड्ड", "ड्ढ", "ड", "ढ", "ण", "ण्",
-        "त", "त", "त्", "थ", "थ्", "द्ध", "द", "ध", "ध", "ध्", "ध्", "ध्", "न", "न", "न्",
-
-        "प", "प", "प्", "फ", "फ्", "ब", "ब", "ब्", "भ", "भ्", "म", "म", "म्",
-        "य", "य्", "र", "ल", "ल", "ल्", "ळ", "व", "व", "व्",
-        "श", "श्", "ष", "ष्", "स", "स", "स्", "ह",
-
-        "ीं", "्र",
-        "द्द", "ट्ट", "ट्ठ", "ड्ड", "कृ", "भ", "्य", "ड्ढ", "झ्", "×", "श", "श्",
-
-        "ॉ", "ो", "ौ", "ा", "ी", "ु", "ू", "ृ", "े", "ै",
-        "ं", "ँ", "ः", "ॅ", "ऽ", "ऽ", "ऽ", "्र", "् ", "्", "?", "़", ":",
-        "‘", "’", "“", "”", ";", "(", ")", "{", "}", "=", "।", ".", "-", "॰", ",", "/"
-    );
-
-    var array_one_length = array_one.length;
-    var input_text = document.getElementById("legacy_text").value;
-    var text_size = input_text.length;
-    var processed_text = "";
-    var sthiti1 = 0;
-    var sthiti2 = 0;
-    var chale_chalo = 1;
-    var max_text_size = 6000;
-
-    while (chale_chalo == 1) {
-        sthiti1 = sthiti2;
-
-        if (sthiti2 < (text_size - max_text_size)) {
-            sthiti2 += max_text_size;
-            var limit2 = sthiti2;
-            while (sthiti2 > sthiti1 && input_text.charAt(sthiti2) != " ") { sthiti2--; }
-            if (sthiti2 === sthiti1) { sthiti2 = limit2; }
-        } else {
-            sthiti2 = text_size;
-            chale_chalo = 0;
-        }
-
-        var modified_substring = input_text.substring(sthiti1, sthiti2);
-        Replace_Symbols();
-        processed_text += modified_substring;
-    }
-
-    document.getElementById("unicode_text").value = processed_text;
-
-    function Replace_Symbols() {
-        if (modified_substring != "") {
-            for (var input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
-                modified_substring = modified_substring.replaceAll(
-                    array_one[input_symbol_idx],
-                    array_two[input_symbol_idx]
-                );
-            }
-
-            modified_substring = modified_substring.replaceAll("आॅ", "ऑ");
-            modified_substring = modified_substring.replaceAll("ाॅ", "ॉ");
-            modified_substring = modified_substring.replace(/±/g, "Zं");
-            modified_substring = modified_substring.replace(/Æ/g, "र्f");
-
-            var position_of_i = modified_substring.indexOf("f");
-            while (position_of_i != -1) {
-                var charecter_next_to_i = modified_substring.charAt(position_of_i + 1);
-                modified_substring =
-                    modified_substring.slice(0, position_of_i) +
-                    charecter_next_to_i + "ि" +
-                    modified_substring.slice(position_of_i + 1 + charecter_next_to_i.length);
-                position_of_i = modified_substring.indexOf("f", position_of_i + 1);
-            }
-
-            modified_substring = modified_substring.replace(/Ç/g, "fa");
-            modified_substring = modified_substring.replace(/É/g, "र्fa");
-
-            position_of_i = modified_substring.indexOf("fa");
-            while (position_of_i != -1) {
-                var charecter_next_to_ip2 = modified_substring.charAt(position_of_i + 2);
-                modified_substring =
-                    modified_substring.slice(0, position_of_i) +
-                    charecter_next_to_ip2 + "िं" +
-                    modified_substring.slice(position_of_i + 2 + charecter_next_to_ip2.length);
-                position_of_i = modified_substring.indexOf("fa", position_of_i + 2);
-            }
-
-            modified_substring = modified_substring.replace(/Ê/g, "ीZ");
-
-            var position_of_wrong_ee = modified_substring.indexOf("ि्");
-            while (position_of_wrong_ee != -1) {
-                var consonent_next_to_wrong_ee = modified_substring.charAt(position_of_wrong_ee + 2);
-                modified_substring =
-                    modified_substring.slice(0, position_of_wrong_ee) +
-                    "्" + consonent_next_to_wrong_ee + "ि" +
-                    modified_substring.slice(position_of_wrong_ee + 2 + consonent_next_to_wrong_ee.length);
-                position_of_wrong_ee = modified_substring.indexOf("ि्", position_of_wrong_ee + 2);
-            }
-
-            modified_substring = modified_substring.replace(/([ािीुूृेैोौॉ])्र/g, "्र$1");
-
-            var set_of_matras = "अआइईउऊएऐओऔऑािीुूृेैोौॉंःँॅ़";
-            var position_of_R = modified_substring.indexOf("Z");
-
-            while (position_of_R != -1) {
-                if (position_of_R === 0) {
-                    position_of_R = modified_substring.indexOf("Z", 1);
-                    continue;
-                }
-
-                var probable_position_of_half_r = position_of_R - 1;
-                var ch = modified_substring.charAt(probable_position_of_half_r);
-
-                if (/\s/.test(ch)) {
-                    position_of_R = modified_substring.indexOf("Z", position_of_R + 1);
-                    continue;
-                }
-
-                while (probable_position_of_half_r >= 0 && ch !== "" && set_of_matras.includes(ch)) {
-                    probable_position_of_half_r--;
-                    ch = probable_position_of_half_r >= 0 ? modified_substring.charAt(probable_position_of_half_r) : "";
-                }
-
-                while (
-                    probable_position_of_half_r >= 2 &&
-                    modified_substring.charAt(probable_position_of_half_r - 1) === "्" &&
-                    DEVANAGARI_CONSONANT_RE.test(modified_substring.charAt(probable_position_of_half_r - 2))
-                ) {
-                    probable_position_of_half_r -= 2;
-                }
-
-                if (probable_position_of_half_r < 0) {
-                    probable_position_of_half_r = 0;
-                }
-
-                var syllable = modified_substring.slice(probable_position_of_half_r, position_of_R);
-                modified_substring =
-                    modified_substring.slice(0, probable_position_of_half_r) +
-                    "र्" + syllable +
-                    modified_substring.slice(position_of_R + 1);
-
-                position_of_R = modified_substring.indexOf("Z", position_of_R + 1);
-            }
-
-            if (typeof modified_substring.normalize === "function") {
-                modified_substring = modified_substring.normalize("NFC");
-            }
-        }
-    }
 }
 
 function Convert_to_Kritidev_010() {
-
-    var array_one = new Array(
-        "‘", "’", "“", "”", "(", ")", "{", "}", "=", "।", "?", "-", "µ", "॰", ",", ".", "/", ":", ";", "् ",
-        "०", "१", "२", "३", "४", "५", "६", "७", "८", "९", "×",
-
-        "फ़्", "क़", "ख़्", "ख़", "ग़", "ज़्", "ज़", "ड़", "ढ़", "फ़", "य़", "ऱ", "ऩ",
-        "त्त्", "त्त", "क्त", "दृ", "कृ",
-
-        "ह्न", "ह्य", "हृ", "ह्म", "ह्र", "ह्", "द्द", "क्ष्", "क्ष", "त्र्", "त्र", "ज्ञ",
-        "छ्य", "ट्य", "ठ्य", "ड्य", "ढ्य", "द्य", "द्व",
-        "श्र", "ट्र", "ड्र", "ढ्र", "छ्र", "क्र", "फ्र", "द्र", "प्र", "ग्र", "रु", "रू",
-        "्र",
-
-        "ओ", "औ", "आ", "अ", "ई", "इ", "उ", "ऊ", "ऐ", "ए", "ऋ",
-
-        "क्क", "क्", "क", "ख्", "ख", "ग्", "ग", "घ्", "घ", "ङ",
-        "च्", "च", "छ", "ज्", "ज", "झ्", "झ", "ञ",
-
-        "ट्ट", "ट्ठ", "ट", "ठ", "ड्ड", "ड्ढ", "ड", "ढ", "ण्", "ण",
-        "त्", "त", "थ्", "थ", "द्ध", "द", "ध्", "ध", "न्", "न",
-
-        "प्", "प", "फ्", "फ", "ब्", "ब", "भ्", "भ", "म्", "म",
-        "य्", "य", "र", "ल्", "ल", "ळ", "व्", "व",
-        "श्", "श", "ष्", "ष", "स्", "स", "ह",
-
-        "ऑ", "ॉ", "ो", "ौ", "ा", "ी", "ु", "ू", "ृ", "े", "ै",
-        "ं", "ँ", "ः", "ॅ", "ऽ", "़", "्"
+    document.getElementById("legacy_text").value = unicodeToDevlys(
+        document.getElementById("unicode_text").value
     );
-
-    var array_two = new Array(
-        "^", "*", "Þ", "ß", "¼", "½", "¿", "À", "¾", "A", "\\", "&", "&", "Œ", "]", "-", "@", " %", "(", "~ ",
-        "å", "ƒ", "„", "…", "†", "‡", "ˆ", "‰", "Š", "‹", "Û",
-
-        "¶+", "d+", "[+", "[+k", "x+", "T+", "t+", "M+", "<+", "Q+", ";+", "j+", "u+",
-        "Ù", "Ùk", "ä", "–", "—",
-
-        "à", "á", "â", "ã", "ºz", "º", "í", "{", "{k", "«", "=", "K",
-        "Nî", "Vî", "Bî", "Mî", "<î", "|", "}",
-        "J", "Vª", "Mª", "<ª", "Nª", "Ø", "Ý", "æ", "ç", "xz", "#", ":",
-        "z",
-
-        "vks", "vkS", "vk", "v", "bZ", "b", "m", "Å", ",s", ",", "_",
-
-        "ô", "D", "d", "[", "[k", "X", "x", "?", "?k", "³",
-        "P", "p", "N", "T", "t", "÷", ">", "¥",
-
-        "ê", "ë", "V", "B", "ì", "ï", "M", "<", ".", ".k",
-        "R", "r", "F", "Fk", ")", "n", "/", "/k", "U", "u",
-
-        "I", "i", "¶", "Q", "C", "c", "H", "Hk", "E", "e",
-        "¸", ";", "j", "Y", "y", "G", "O", "o",
-        "'", "'k", "\"", "\"k", "L", "l", "g",
-
-        "v‚", "‚", "ks", "kS", "k", "h", "q", "w", "`", "s", "S",
-        "a", "¡", "%", "W", "·", "+", "~"
-    );
-
-    var array_one_length = array_one.length;
-    var input_text = document.getElementById("unicode_text").value;
-    var text_size = input_text.length;
-    var processed_text = "";
-    var sthiti1 = 0;
-    var sthiti2 = 0;
-    var chale_chalo = 1;
-    var max_text_size = 6000;
-
-    while (chale_chalo == 1) {
-        sthiti1 = sthiti2;
-
-        if (sthiti2 < (text_size - max_text_size)) {
-            sthiti2 += max_text_size;
-            var limit2 = sthiti2;
-            while (sthiti2 > sthiti1 && input_text.charAt(sthiti2) != " ") { sthiti2--; }
-            if (sthiti2 === sthiti1) { sthiti2 = limit2; }
-        } else {
-            sthiti2 = text_size;
-            chale_chalo = 0;
-        }
-
-        var modified_substring = input_text.substring(sthiti1, sthiti2);
-        Replace_Symbols();
-        processed_text += modified_substring;
-    }
-
-    document.getElementById("legacy_text").value = processed_text;
-
-    function Replace_Symbols() {
-        if (modified_substring != "") {
-            modified_substring = modified_substring.replaceAll("आॅ", "ऑ");
-            modified_substring = modified_substring.replaceAll("ाॅ", "ॉ");
-            modified_substring = modified_substring.replace(/क़/g, "क़");
-            modified_substring = modified_substring.replace(/ख़/g, "ख़");
-            modified_substring = modified_substring.replace(/ग़/g, "ग़");
-            modified_substring = modified_substring.replace(/ज़/g, "ज़");
-            modified_substring = modified_substring.replace(/ड़/g, "ड़");
-            modified_substring = modified_substring.replace(/ढ़/g, "ढ़");
-            modified_substring = modified_substring.replace(/ऩ/g, "ऩ");
-            modified_substring = modified_substring.replace(/फ़/g, "फ़");
-            modified_substring = modified_substring.replace(/य़/g, "य़");
-            modified_substring = modified_substring.replace(/ऱ/g, "ऱ");
-
-            var position_of_f = modified_substring.indexOf("ि");
-            while (position_of_f != -1) {
-                if (position_of_f === 0) {
-                    modified_substring = "f" + modified_substring.slice(1);
-                    position_of_f = modified_substring.indexOf("ि", 1);
-                    continue;
-                }
-
-                var character_left_to_f = modified_substring.charAt(position_of_f - 1);
-                modified_substring =
-                    modified_substring.slice(0, position_of_f - 1) +
-                    "f" + character_left_to_f +
-                    modified_substring.slice(position_of_f + 1);
-
-                position_of_f = position_of_f - 1;
-
-                while (position_of_f >= 2 && modified_substring.charAt(position_of_f - 1) === "्") {
-                    var cluster_prefix = modified_substring.slice(position_of_f - 2, position_of_f);
-                    modified_substring =
-                        modified_substring.slice(0, position_of_f - 2) +
-                        "f" + cluster_prefix +
-                        modified_substring.slice(position_of_f + 1);
-                    position_of_f = position_of_f - 2;
-                }
-
-                position_of_f = modified_substring.indexOf("ि", position_of_f + 1);
-            }
-
-            var set_of_matras = "ािीुूृेैोौॉंःँॅ़";
-            var position_of_half_R = modified_substring.indexOf("र्");
-
-            while (position_of_half_R != -1) {
-                var probable_position_of_Z = position_of_half_R + 2;
-
-                if (
-                    probable_position_of_Z >= modified_substring.length ||
-                    !DEVANAGARI_CONSONANT_RE.test(modified_substring.charAt(probable_position_of_Z))
-                ) {
-                    position_of_half_R = modified_substring.indexOf("र्", position_of_half_R + 2);
-                    continue;
-                }
-
-                while (
-                    probable_position_of_Z + 2 < modified_substring.length &&
-                    modified_substring.charAt(probable_position_of_Z + 1) === "्" &&
-                    DEVANAGARI_CONSONANT_RE.test(modified_substring.charAt(probable_position_of_Z + 2))
-                ) {
-                    probable_position_of_Z += 2;
-                }
-
-                var next_char = modified_substring.charAt(probable_position_of_Z + 1);
-                while (next_char !== "" && set_of_matras.includes(next_char)) {
-                    probable_position_of_Z++;
-                    next_char = modified_substring.charAt(probable_position_of_Z + 1);
-                }
-
-                var syllable = modified_substring.slice(position_of_half_R + 2, probable_position_of_Z + 1);
-                modified_substring =
-                    modified_substring.slice(0, position_of_half_R) +
-                    syllable + "Z" +
-                    modified_substring.slice(probable_position_of_Z + 1);
-
-                position_of_half_R = modified_substring.indexOf("र्", probable_position_of_Z);
-            }
-
-            for (var input_symbol_idx = 0; input_symbol_idx < array_one_length; input_symbol_idx++) {
-                modified_substring = modified_substring.replaceAll(
-                    array_one[input_symbol_idx],
-                    array_two[input_symbol_idx]
-                );
-            }
-        }
-    }
 }
+
+// Initial focus is managed by app.js based on password overlay state.
