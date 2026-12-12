@@ -2,12 +2,12 @@
     "use strict";
 
     const DEVANAGARI_CONSONANT_RE = /[\u0915-\u0939\u0958-\u095F]/;
-    const LEGACY_REPH_MATRAS = "अआइईउऊएऐओऔऑािीुूृेैोौॉंःँॅ़";
+    const LEGACY_REPH_MATRAS = "अआइईउऊएऐओऔऑॲऍािीुूृेैोौॉंःँॅ़";
     const UNICODE_REPH_MATRAS = "ािीुूृेैोौॉंःँॅ़";
     const MAX_CHUNK_SIZE = 6000;
     const OPEN_BEFORE_DOUBLE_RE = /[\s(\[{:‘-]/;
     const OPEN_BEFORE_SINGLE_RE = /[\s(\[{:“-]/;
-    const QUOTE_CLOSER_NEXT_RE = /[\s)\]},;:।!?]/;
+    const QUOTE_CLOSER_NEXT_RE = /[\s)\]},;:।॥!?]/;
 
     const LEGACY_TO_UNICODE = [
         ["ñ", "॰"], ["sas", "sa"], ["aa", "a"], [")Z", "र्द्ध"], ["ZZ", "Z"],
@@ -34,9 +34,9 @@
         ["Ø", "क्र"], ["Ý", "फ्र"], ["nzZ", "र्द्र"], ["æ", "द्र"], ["ç", "प्र"], ["Á", "प्र"],
         ["xz", "ग्र"], ["#", "रु"], [":", "रू"],
 
-        ["v‚", "ऑ"], ["vks", "ओ"], ["vkS", "औ"], ["vk", "आ"], ["v", "अ"],
+        ["v‚", "ऑ"], ["vW", "ॲ"], ["vks", "ओ"], ["vkS", "औ"], ["vk", "आ"], ["v", "अ"],
         ["b±", "ईं"], ["Ã", "ई"], ["bZ", "ई"], ["b", "इ"], ["m", "उ"], ["Å", "ऊ"],
-        [",s", "ऐ"], [",", "ए"], ["_", "ऋ"],
+        [",W", "ऍ"], [",s", "ऐ"], [",", "ए"], ["_", "ऋ"],
 
         ["ô", "क्क"], ["d", "क"], ["Dk", "क"], ["D", "क्"], ["[k", "ख"], ["[", "ख्"],
         ["x", "ग"], ["Xk", "ग"], ["X", "ग्"], ["Ä", "घ"], ["?k", "घ"], ["?", "घ्"], ["³", "ङ"],
@@ -63,7 +63,7 @@
         ["‚", "ॉ"], ["ks", "ो"], ["kS", "ौ"], ["k", "ा"], ["h", "ी"], ["q", "ु"], ["w", "ू"],
         ["`", "ृ"], ["s", "े"], ["S", "ै"],
         ["a", "ं"], ["¡", "ँ"], ["%", "ः"], ["W", "ॅ"], ["•", "ऽ"], ["·", "ऽ"], ["∙", "ऽ"],
-        ["~j", "्र"], ["~ ", "् "], ["~", "्"], ["\\", "?"], ["+", "़"], [" ः", ":"],
+        ["~", "्"], ["\\", "?"], ["+", "़"], [" ः", ":"],
         ["^", "‘"], ["*", "’"], ["Þ", "“"], ["ß", "”"], ["(", ";"], ["¼", "("], ["½", ")"],
         ["¿", "{"], ["À", "}"], ["¾", "="], ["A", "।"], ["-", "."], ["&", "-"],
         ["Œ", "॰"], ["]", ","], ["@", "/"]
@@ -71,9 +71,9 @@
 
     const UNICODE_TO_LEGACY = [
         ["‘", "^"], ["’", "*"], ["“", "Þ"], ["”", "ß"],
-        ["(", "¼"], [")", "½"], ["{", "¿"], ["}", "À"], ["=", "¾"], ["।", "A"],
+        ["(", "¼"], [")", "½"], ["{", "¿"], ["}", "À"], ["=", "¾"], ["॥", "AA"], ["।", "A"],
         ["?", "\\"], ["-", "&"], ["µ", "&"], ["॰", "Œ"], [",", "]"], [".", "-"],
-        ["/", "@"], [":", " %"], [";", "("], ["् ", "~ "],
+        ["/", "@"], [":", " %"], [";", "("],
         ["०", "å"], ["१", "ƒ"], ["२", "„"], ["३", "…"], ["४", "†"],
         ["५", "‡"], ["६", "ˆ"], ["७", "‰"], ["८", "Š"], ["९", "‹"], ["×", "Û"],
 
@@ -269,15 +269,18 @@
     function convertUnicodeChunk(text) {
         if (!text) return "";
 
-        // Clean stray joiners, PDF-decomposed vowels, typographic dashes/ellipsis, and straight quotes
-        text = text.replace(/[\u200C\u200D]/g, "");
+        // Clean invisible paste artifacts, PDF-decomposed vowels, modern chandra vowels, typographic dashes/ellipsis, and straight quotes
         text = text
+            .replace(/\u00A0/g, " ")
+            .replace(/[\u200B-\u200D\u00AD\uFEFF]/g, "")
             .replaceAll("अा", "आ")
             .replaceAll("आॅ", "ऑ")
             .replaceAll("ाॅ", "ॉ")
             .replaceAll("अो", "ओ")
             .replaceAll("अौ", "औ")
             .replaceAll("एे", "ऐ")
+            .replaceAll("ॲ", "अॅ")
+            .replaceAll("ऍ", "एॅ")
             .replaceAll("–", "-")
             .replaceAll("—", "-")
             .replaceAll("…", "...");
@@ -364,6 +367,9 @@
             text = text.slice(0, posHalfR) + syllable + "Z" + text.slice(posZ + 1);
             posHalfR = text.indexOf("र्", posZ);
         }
+
+        // Render word-final halant (before space, punctuation, newline, or EOF) as full letter + explicit "~"
+        text = text.replace(/्(?![\u0915-\u0939\u0958-\u095F])/g, "~");
 
         for (let i = 0; i < UNICODE_TO_LEGACY.length; i++) {
             text = text.replaceAll(UNICODE_TO_LEGACY[i][0], UNICODE_TO_LEGACY[i][1]);
