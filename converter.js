@@ -5,6 +5,9 @@
     const LEGACY_REPH_MATRAS = "अआइईउऊएऐओऔऑािीुूृेैोौॉंःँॅ़";
     const UNICODE_REPH_MATRAS = "ािीुूृेैोौॉंःँॅ़";
     const MAX_CHUNK_SIZE = 6000;
+    const OPEN_BEFORE_DOUBLE_RE = /[\s(\[{:‘-]/;
+    const OPEN_BEFORE_SINGLE_RE = /[\s(\[{:“-]/;
+    const QUOTE_CLOSER_NEXT_RE = /[\s)\]},;:।!?]/;
 
     const LEGACY_TO_UNICODE = [
         ["ñ", "॰"], ["sas", "sa"], ["aa", "a"], [")Z", "र्द्ध"], ["ZZ", "Z"],
@@ -145,6 +148,32 @@
         return out;
     }
 
+    function normalizeStraightQuotes(text) {
+        if (!text.includes("\"") && !text.includes("'")) return text;
+        let out = "";
+        let prev = "";
+        for (let i = 0; i < text.length; i++) {
+            const ch = text.charAt(i);
+            if (ch === "\"" || ch === "'") {
+                const next = text.charAt(i + 1);
+                const openAfter = ch === "\"" ? OPEN_BEFORE_DOUBLE_RE : OPEN_BEFORE_SINGLE_RE;
+                const isOpening =
+                    (prev === "" || openAfter.test(prev)) &&
+                    next !== "" &&
+                    !QUOTE_CLOSER_NEXT_RE.test(next);
+                const mapped = ch === "\""
+                    ? (isOpening ? "“" : "”")
+                    : (isOpening ? "‘" : "’");
+                out += mapped;
+                prev = mapped;
+            } else {
+                out += ch;
+                prev = ch;
+            }
+        }
+        return out;
+    }
+
     function convertLegacyChunk(text) {
         if (!text) return "";
 
@@ -156,6 +185,9 @@
         text = text.replaceAll("ाॅ", "ॉ");
         text = text.replace(/±/g, "Zं");
         text = text.replace(/Æ/g, "र्f");
+
+        // Collapse accidental consecutive "f" keystrokes before moving "ि"
+        text = text.replace(/f{2,}/g, "f");
 
         // Move "f" one position forward as "ि"
         let posI = text.indexOf("f");
@@ -178,18 +210,16 @@
 
         text = text.replace(/Ê/g, "ीZ");
 
-        // Keep nukta on the base consonant before "ि" / "िं"
-        text = text.replace(/(िं?)़/g, "़$1");
-
-        // Move "ि" / "िं" past half-letter conjuncts (e.g. "प्रिंट", "निष्क्रिय", "मूर्च्छित")
+        // Move "ि" / "िं" past nuktas and half-letter conjuncts (e.g. "प्रिंट", "मस्च़िद", "स़्ति")
         let prev;
         do {
             prev = text;
+            text = text.replace(/(िं?)़/g, "़$1");
             text = text.replace(/(िं?)्([\u0915-\u0939\u0958-\u095F])/g, "्$2$1");
         } while (text !== prev);
 
-        // Fix matra typed before rakar (e.g. पे्रषित -> प्रेषित, टे्रन -> ट्रेन)
-        text = text.replace(/([ािीुूृेैोौॉ])्र/g, "्र$1");
+        // Fix matra (+ optional anusvara/chandrabindu) typed before rakar (e.g. पे्रषित -> प्रेषित, पें्र -> प्रें)
+        text = text.replace(/([ािीुूृेैोौॉ][ंँ]?)्र/g, "्र$1");
 
         // Move reph "Z" to "र्" before its base consonant/conjunct
         let posR = text.indexOf("Z");
@@ -251,8 +281,7 @@
             .replaceAll("–", "-")
             .replaceAll("—", "-")
             .replaceAll("…", "...");
-        text = text.replace(/(^|[\s(\[{-])"/g, "$1“").replace(/"/g, "”");
-        text = text.replace(/(^|[\s(\[{-])'/g, "$1‘").replace(/'/g, "’");
+        text = normalizeStraightQuotes(text);
 
         for (let i = 0; i < NUKTA_PRECOMPOSE.length; i++) {
             text = text.replaceAll(NUKTA_PRECOMPOSE[i][0], NUKTA_PRECOMPOSE[i][1]);
